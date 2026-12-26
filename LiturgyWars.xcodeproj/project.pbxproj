@@ -1,0 +1,281 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		LW0001 /* LiturgyWarsApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = LWF001 /* LiturgyWarsApp.swift */; };
+		LW0002 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = LWF002 /* Models.swift */; };
+		LW0003 /* CardCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = LWF003 /* CardCatalog.swift */; };
+		LW0004 /* GameEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = LWF004 /* GameEngine.swift */; };
+		LW0005 /* ManuscriptCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = LWF005 /* ManuscriptCardView.swift */; };
+		LW0006 /* DeckStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = LWF006 /* DeckStore.swift */; };
+		LW0007 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = LWF007 /* ContentView.swift */; };
+		LW0008 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = LWF008 /* Assets.xcassets */; };
+		LW0009 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = LWF009 /* PrivacyInfo.xcprivacy */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		LWA001 /* LiturgyWars.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LiturgyWars.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		LWF001 /* LiturgyWarsApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiturgyWarsApp.swift; sourceTree = "<group>"; };
+		LWF002 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		LWF003 /* CardCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardCatalog.swift; sourceTree = "<group>"; };
+		LWF004 /* GameEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameEngine.swift; sourceTree = "<group>"; };
+		LWF005 /* ManuscriptCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManuscriptCardView.swift; sourceTree = "<group>"; };
+		LWF006 /* DeckStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckStore.swift; sourceTree = "<group>"; };
+		LWF007 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		LWF008 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		LWF009 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		LWF010 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		LWFBP1 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		LWG001 = {
+			isa = PBXGroup;
+			children = (
+				LWG002 /* LiturgyWars */,
+				LWG003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		LWG002 /* LiturgyWars */ = {
+			isa = PBXGroup;
+			children = (
+				LWF001 /* LiturgyWarsApp.swift */,
+				LWF002 /* Models.swift */,
+				LWF003 /* CardCatalog.swift */,
+				LWF004 /* GameEngine.swift */,
+				LWF005 /* ManuscriptCardView.swift */,
+				LWF006 /* DeckStore.swift */,
+				LWF007 /* ContentView.swift */,
+				LWF008 /* Assets.xcassets */,
+				LWF009 /* PrivacyInfo.xcprivacy */,
+				LWF010 /* Info.plist */,
+			);
+			path = LiturgyWars;
+			sourceTree = "<group>";
+		};
+		LWG003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				LWA001 /* LiturgyWars.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		LWT001 /* LiturgyWars */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = LWCL02 /* Build configuration list for PBXNativeTarget "LiturgyWars" */;
+			buildPhases = (
+				LWSBP1 /* Sources */,
+				LWFBP1 /* Frameworks */,
+				LWRBP1 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = LiturgyWars;
+			productName = LiturgyWars;
+			productReference = LWA001 /* LiturgyWars.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		LWP001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					LWT001 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = LWCL01 /* Build configuration list for PBXProject "LiturgyWars" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = LWG001;
+			productRefGroup = LWG003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				LWT001 /* LiturgyWars */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		LWRBP1 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				LW0008 /* Assets.xcassets in Resources */,
+				LW0009 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		LWSBP1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				LW0001 /* LiturgyWarsApp.swift in Sources */,
+				LW0002 /* Models.swift in Sources */,
+				LW0003 /* CardCatalog.swift in Sources */,
+				LW0004 /* GameEngine.swift in Sources */,
+				LW0005 /* ManuscriptCardView.swift in Sources */,
+				LW0006 /* DeckStore.swift in Sources */,
+				LW0007 /* ContentView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		LWBC01 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		LWBC02 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		LWBC03 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 478Q9J42ZB;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = LiturgyWars/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mindandbodyofchrist.liturgywars;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		LWBC04 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 478Q9J42ZB;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = LiturgyWars/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mindandbodyofchrist.liturgywars;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		LWCL01 /* Build configuration list for PBXProject "LiturgyWars" */ = {
+			isa = XCBuildConfiguration;
+			buildConfigurations = (
+				LWBC01 /* Debug */,
+				LWBC02 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		LWCL02 /* Build configuration list for PBXNativeTarget "LiturgyWars" */ = {
+			isa = XCBuildConfiguration;
+			buildConfigurations = (
+				LWBC03 /* Debug */,
+				LWBC04 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = LWP001 /* Project object */;
+}
