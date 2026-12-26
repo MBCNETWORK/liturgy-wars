@@ -1,0 +1,979 @@
+import SwiftUI
+
+enum AppScreen {
+    case home
+    case battle
+    case compendium
+    case rules
+}
+
+struct ContentView: View {
+    @EnvironmentObject var deckStore: DeckStore
+    @StateObject private var engine = GameEngine()
+    @State private var screen: AppScreen = .home
+    @State private var chosenFaction: Faction = .traditionalist
+    @State private var useCustomDeck: Bool = false
+
+    var body: some View {
+        ZStack {
+            ManuscriptTheme.velvetBg.ignoresSafeArea()
+
+            switch screen {
+            case .home:
+                HomeScreenView(
+                    chosenFaction: $chosenFaction,
+                    useCustomDeck: $useCustomDeck,
+                    onPlayAI: {
+                        let opp: Faction = chosenFaction == .traditionalist ? .modernist : .traditionalist
+                        let custom = (useCustomDeck && deckStore.customDeckCards.count == 40) ? deckStore.customDeckCards : nil
+                        engine.startNewGame(player1Faction: chosenFaction, player2Faction: opp, mode: .vsAI, customDeck: custom)
+                        screen = .battle
+                    },
+                    onPassAndPlay: {
+                        engine.startNewGame(player1Faction: .traditionalist, player2Faction: .modernist, mode: .passAndPlay)
+                        screen = .battle
+                    },
+                    onCompendium: { screen = .compendium },
+                    onRules: { screen = .rules }
+                )
+
+            case .battle:
+                BattlefieldView(engine: engine, onExit: { screen = .home })
+
+            case .compendium:
+                CompendiumView(onBack: { screen = .home })
+
+            case .rules:
+                RulesScrollView(onBack: { screen = .home })
+            }
+        }
+    }
+}
+
+// MARK: - Home Screen
+struct HomeScreenView: View {
+    @EnvironmentObject var deckStore: DeckStore
+    @Binding var chosenFaction: Faction
+    @Binding var useCustomDeck: Bool
+    let onPlayAI: () -> Void
+    let onPassAndPlay: () -> Void
+    let onCompendium: () -> Void
+    let onRules: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                // Illuminated Title Banner
+                VStack(spacing: 8) {
+                    HStack(spacing: 10) {
+                        Image(systemName: "cross.fill")
+                            .foregroundColor(ManuscriptTheme.goldMid)
+                        Text("LITURGY WARS")
+                            .font(.system(size: 30, weight: .black, design: .serif))
+                            .foregroundStyle(ManuscriptTheme.goldGradient)
+                            .tracking(1.5)
+                        Image(systemName: "cross.fill")
+                            .foregroundColor(ManuscriptTheme.goldMid)
+                    }
+
+                    Text("Radical Traditionalists  vs.  Modernists")
+                        .font(.system(size: 13.5, weight: .semibold, design: .serif))
+                        .italic()
+                        .foregroundColor(ManuscriptTheme.parchmentLight)
+
+                    Text("64 Illuminated Cards • Turn-Based Strategy • 100% Offline")
+                        .font(.system(size: 11, weight: .medium, design: .serif))
+                        .foregroundColor(ManuscriptTheme.parchmentDark)
+                }
+                .padding(.top, 12)
+
+                // Featured Reference Trio Fan
+                HStack(spacing: -18) {
+                    featuredMiniCard("art_sspx_dad", title: "SSPX Dad", faction: .traditionalist)
+                        .rotationEffect(.degrees(-8))
+                        .offset(y: 6)
+                    featuredMiniCard("art_susan", title: "Susan", faction: .modernist)
+                        .zIndex(2)
+                        .scaleEffect(1.06)
+                    featuredMiniCard("art_theologian", title: "Theologian", faction: .neutral)
+                        .rotationEffect(.degrees(8))
+                        .offset(y: 6)
+                }
+                .padding(.vertical, 6)
+
+                // Faction Picker Card
+                VStack(spacing: 10) {
+                    Text("CHOOSE YOUR FACTION")
+                        .font(.system(size: 11, weight: .heavy, design: .serif))
+                        .foregroundColor(ManuscriptTheme.goldLight)
+                        .tracking(1.2)
+
+                    HStack(spacing: 10) {
+                        factionButton(
+                            faction: .traditionalist,
+                            title: "RadTrad",
+                            subtitle: "Latin, Incense & Pride"
+                        )
+                        factionButton(
+                            faction: .modernist,
+                            title: "Modernist",
+                            subtitle: "Guitars, Felt & Morale"
+                        )
+                    }
+
+                    if deckStore.customDeckCards.count == 40 {
+                        Toggle(isOn: $useCustomDeck) {
+                            Text("Use My Custom 40-Card Deck")
+                                .font(.system(size: 12.5, weight: .semibold, design: .serif))
+                                .foregroundColor(ManuscriptTheme.parchmentLight)
+                        }
+                        .tint(ManuscriptTheme.goldMid)
+                        .padding(.horizontal, 4)
+                    }
+                }
+                .padding(14)
+                .background(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(ManuscriptTheme.velvetCard)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .strokeBorder(ManuscriptTheme.goldDark, lineWidth: 1.5)
+                        )
+                )
+
+                // Main CTA Buttons
+                VStack(spacing: 10) {
+                    Button(action: onPlayAI) {
+                        HStack {
+                            Image(systemName: "flame.fill")
+                            Text("Quick Duel vs. AI")
+                                .font(.system(size: 17, weight: .bold, design: .serif))
+                        }
+                        .foregroundColor(ManuscriptTheme.inkDark)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(ManuscriptTheme.goldGradient)
+                        )
+                        .shadow(color: ManuscriptTheme.goldMid.opacity(0.35), radius: 6, y: 3)
+                    }
+
+                    Button(action: onPassAndPlay) {
+                        HStack {
+                            Image(systemName: "person.2.fill")
+                            Text("2-Player Pass & Play")
+                                .font(.system(size: 15, weight: .bold, design: .serif))
+                        }
+                        .foregroundColor(ManuscriptTheme.parchmentLight)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(Faction.traditionalist.primaryColor)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .stroke(ManuscriptTheme.goldMid, lineWidth: 1.5)
+                                )
+                        )
+                    }
+
+                    HStack(spacing: 10) {
+                        Button(action: onCompendium) {
+                            HStack(spacing: 6) {
+                                Image(systemName: "rectangle.stack.fill")
+                                Text("64 Cards & Deck")
+                                    .font(.system(size: 13.5, weight: .bold, design: .serif))
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.8)
+                            }
+                            .foregroundColor(ManuscriptTheme.goldLight)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .fill(ManuscriptTheme.velvetCard)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                            .stroke(ManuscriptTheme.goldMid, lineWidth: 1.2)
+                                    )
+                            )
+                        }
+
+                        Button(action: onRules) {
+                            HStack(spacing: 6) {
+                                Image(systemName: "scroll.fill")
+                                Text("How to Play")
+                                    .font(.system(size: 13.5, weight: .bold, design: .serif))
+                                    .lineLimit(1)
+                            }
+                            .foregroundColor(ManuscriptTheme.goldLight)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .fill(ManuscriptTheme.velvetCard)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                            .stroke(ManuscriptTheme.goldMid, lineWidth: 1.2)
+                                    )
+                            )
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 24)
+        }
+    }
+
+    private func featuredMiniCard(_ art: String, title: String, faction: Faction) -> some View {
+        VStack(spacing: 3) {
+            Image(art)
+                .resizable()
+                .scaledToFill()
+                .frame(width: 96, height: 74)
+                .clipped()
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .overlay(RoundedRectangle(cornerRadius: 6).stroke(ManuscriptTheme.goldMid, lineWidth: 1.5))
+
+            Text(title)
+                .font(.system(size: 10, weight: .bold, design: .serif))
+                .foregroundColor(ManuscriptTheme.parchmentLight)
+        }
+        .padding(6)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(faction.primaryColor)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .strokeBorder(ManuscriptTheme.goldGradient, lineWidth: 2)
+                )
+        )
+        .shadow(color: .black.opacity(0.6), radius: 6, y: 4)
+    }
+
+    private func factionButton(faction: Faction, title: String, subtitle: String) -> some View {
+        let selected = chosenFaction == faction
+        return Button {
+            chosenFaction = faction
+        } label: {
+            VStack(spacing: 4) {
+                Image(systemName: faction.emblem)
+                    .font(.system(size: 18))
+                    .foregroundColor(selected ? ManuscriptTheme.goldLight : ManuscriptTheme.parchmentDark)
+                Text(title)
+                    .font(.system(size: 15, weight: .bold, design: .serif))
+                    .foregroundColor(ManuscriptTheme.parchmentLight)
+                Text(subtitle)
+                    .font(.system(size: 10, design: .serif))
+                    .foregroundColor(ManuscriptTheme.parchmentLight.opacity(0.8))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 10)
+            .padding(.horizontal, 6)
+            .background(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(selected ? faction.primaryColor : Color.white.opacity(0.05))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .stroke(selected ? ManuscriptTheme.goldLight : ManuscriptTheme.goldDark.opacity(0.5), lineWidth: selected ? 2.2 : 1)
+                    )
+            )
+        }
+    }
+}
+
+// MARK: - Battlefield View
+struct BattlefieldView: View {
+    @ObservedObject var engine: GameEngine
+    let onExit: () -> Void
+
+    @State private var inspectedCard: CardDefinition? = nil
+    @State private var showLog: Bool = false
+    @State private var showRules: Bool = false
+
+    private var viewerIdx: Int { engine.viewingPlayerIndex }
+    private var oppIdx: Int { engine.opponentIndexForView }
+    private var viewer: PlayerState { engine.players[viewerIdx] }
+    private var opponent: PlayerState { engine.players[oppIdx] }
+
+    private var validTargets: Set<UUID> {
+        if case .selectTarget(_, let card) = engine.pendingAction {
+            return Set(engine.validTargetIDs(for: card, caster: engine.activePlayerIndex))
+        }
+        return []
+    }
+
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: [
+                    Color(red: 0.11, green: 0.08, blue: 0.09),
+                    Color(red: 0.07, green: 0.06, blue: 0.08),
+                    Color(red: 0.12, green: 0.09, blue: 0.07),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
+
+            VStack(spacing: 6) {
+                // Top Opponent Bar
+                playerStatusBar(player: opponent, isOpponent: true)
+
+                // Opponent Battlefield
+                battlefieldStrip(
+                    permanents: opponent.battlefield,
+                    isOpponentRow: true,
+                    emptyText: "Opponent has no Catholics in play"
+                )
+
+                // Center Phase & Action Bar
+                phaseActionBar
+
+                // Player Battlefield
+                battlefieldStrip(
+                    permanents: viewer.battlefield,
+                    isOpponentRow: false,
+                    emptyText: "Tap a Sanctuary & Catholics in your hand to build your board"
+                )
+
+                // Player Status Bar
+                playerStatusBar(player: viewer, isOpponent: false)
+
+                // Player Hand
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(viewer.hand) { inst in
+                            let playable = engine.canPlay(inst, for: viewerIdx) && !engine.isAIThinking && engine.pendingAction == .none
+                            HandCardView(
+                                card: inst.definition,
+                                isPlayable: playable,
+                                onTap: {
+                                    if playable {
+                                        engine.tapCardInHand(inst, by: viewerIdx)
+                                    } else {
+                                        inspectedCard = inst.definition
+                                    }
+                                },
+                                onInspect: { inspectedCard = inst.definition }
+                            )
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 4)
+                }
+                .frame(height: 146)
+            }
+            .padding(.top, 2)
+
+            // Modal: Unverified Marian Apparition Choice
+            if case .modalApparition(_, let card) = engine.pendingAction {
+                apparitionModal(card: card)
+            }
+
+            // Modal: Pass & Play Privacy Curtain
+            if engine.showPassCurtain {
+                passCurtainOverlay
+            }
+
+            // Modal: Victory / Defeat
+            if let winner = engine.winnerIndex {
+                victoryOverlay(winnerIndex: winner)
+            }
+        }
+        .sheet(item: $inspectedCard) { card in
+            ZStack {
+                ManuscriptTheme.velvetBg.ignoresSafeArea()
+                VStack(spacing: 14) {
+                    FullManuscriptCardView(card: card)
+                        .padding(.horizontal, 24)
+                    Button("Close") { inspectedCard = nil }
+                        .font(.system(size: 15, weight: .bold, design: .serif))
+                        .foregroundColor(ManuscriptTheme.inkDark)
+                        .padding(.horizontal, 30)
+                        .padding(.vertical, 10)
+                        .background(Capsule().fill(ManuscriptTheme.goldGradient))
+                }
+                .padding(.vertical, 16)
+            }
+        }
+        .sheet(isPresented: $showLog) {
+            NavigationStack {
+                List(engine.battleLog, id: \.self) { entry in
+                    Text(entry)
+                        .font(.system(size: 13, design: .serif))
+                }
+                .navigationTitle("Liturgical Log")
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { showLog = false }
+                    }
+                }
+            }
+        }
+        .sheet(isPresented: $showRules) {
+            RulesScrollView(onBack: { showRules = false })
+        }
+    }
+
+    private func playerStatusBar(player: PlayerState, isOpponent: Bool) -> some View {
+        HStack(spacing: 8) {
+            if isOpponent {
+                Button(action: onExit) {
+                    Image(systemName: "house.fill")
+                        .font(.system(size: 13))
+                        .foregroundColor(ManuscriptTheme.goldLight)
+                        .padding(6)
+                        .background(Circle().fill(Color.white.opacity(0.08)))
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(player.name)
+                    .font(.system(size: 12, weight: .bold, design: .serif))
+                    .foregroundColor(ManuscriptTheme.parchmentLight)
+                    .lineLimit(1)
+                Text("Deck \(player.library.count) • Hand \(player.hand.count)")
+                    .font(.system(size: 9.5, design: .serif))
+                    .foregroundColor(ManuscriptTheme.parchmentDark)
+            }
+
+            Spacer(minLength: 4)
+
+            // Morale
+            statPill(icon: "heart.fill", value: "\(player.morale)", color: .red)
+            // Grace
+            statPill(icon: "sparkles", value: "\(player.availableGrace)/\(player.totalGrace)", color: ManuscriptTheme.goldLight)
+            // Pride
+            statPill(icon: "flame.fill", value: "\(player.pride)/10", color: player.pride >= 7 ? .orange : .purple)
+
+            if isOpponent {
+                Button { showLog = true } label: {
+                    Image(systemName: "list.bullet.rectangle")
+                        .font(.system(size: 13))
+                        .foregroundColor(ManuscriptTheme.goldLight)
+                        .padding(6)
+                        .background(Circle().fill(Color.white.opacity(0.08)))
+                }
+                Button { showRules = true } label: {
+                    Image(systemName: "questionmark.circle")
+                        .font(.system(size: 13))
+                        .foregroundColor(ManuscriptTheme.goldLight)
+                        .padding(6)
+                        .background(Circle().fill(Color.white.opacity(0.08)))
+                }
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(player.faction.secondaryColor.opacity(0.85))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .stroke(ManuscriptTheme.goldDark, lineWidth: 1)
+                )
+        )
+        .padding(.horizontal, 8)
+    }
+
+    private func statPill(icon: String, value: String, color: Color) -> some View {
+        HStack(spacing: 3) {
+            Image(systemName: icon)
+                .font(.system(size: 10))
+                .foregroundColor(color)
+            Text(value)
+                .font(.system(size: 11, weight: .heavy, design: .serif))
+                .foregroundColor(ManuscriptTheme.parchmentLight)
+        }
+        .padding(.horizontal, 7)
+        .padding(.vertical, 4)
+        .background(
+            Capsule()
+                .fill(Color.black.opacity(0.45))
+                .overlay(Capsule().stroke(color.opacity(0.5), lineWidth: 0.8))
+        )
+    }
+
+    private func battlefieldStrip(permanents: [Permanent], isOpponentRow: Bool, emptyText: String) -> some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Color.white.opacity(0.03))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .stroke(ManuscriptTheme.goldDark.opacity(0.35), lineWidth: 1)
+                )
+
+            if permanents.isEmpty {
+                Text(emptyText)
+                    .font(.system(size: 11, design: .serif))
+                    .italic()
+                    .foregroundColor(ManuscriptTheme.parchmentDark.opacity(0.65))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 16)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(permanents) { perm in
+                            let isAtk = engine.selectedAttackers.contains(perm.id)
+                            let isBlk = engine.blockerAssignments.values.contains(perm.id)
+                            let isSelBlk = engine.selectedBlockerID == perm.id
+                            let isTarget = validTargets.contains(perm.id)
+
+                            BoardPermanentView(
+                                permanent: perm,
+                                isAttacking: isAtk,
+                                isBlocking: isBlk,
+                                isSelectedBlocker: isSelBlk,
+                                isValidTarget: isTarget,
+                                onTap: { handlePermanentTap(perm, isOpponentRow: isOpponentRow) },
+                                onInspect: { inspectedCard = perm.card }
+                            )
+                        }
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                }
+            }
+        }
+        .frame(maxHeight: .infinity)
+        .padding(.horizontal, 8)
+    }
+
+    private func handlePermanentTap(_ perm: Permanent, isOpponentRow: Bool) {
+        if case .selectTarget = engine.pendingAction {
+            if validTargets.contains(perm.id) {
+                engine.selectTargetPermanent(perm.id)
+            }
+            return
+        }
+
+        if engine.phase == .declareAttackers && !isOpponentRow && viewerIdx == engine.activePlayerIndex {
+            engine.toggleAttacker(perm.id)
+            return
+        }
+
+        if engine.phase == .declareBlockers && viewerIdx == engine.defendingPlayerIndex {
+            if !isOpponentRow {
+                engine.tapBlockerCandidate(perm.id)
+            } else if engine.selectedAttackers.contains(perm.id) {
+                engine.tapAttackerToBlock(perm.id)
+            }
+            return
+        }
+
+        inspectedCard = perm.card
+    }
+
+    private var phaseActionBar: some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("T\(engine.turnNumber) • \(engine.phase.rawValue)")
+                    .font(.system(size: 11, weight: .heavy, design: .serif))
+                    .foregroundColor(ManuscriptTheme.goldLight)
+                Text(engine.statusBanner ?? "Tap cards to play; hold any card to inspect.")
+                    .font(.system(size: 10.5, design: .serif))
+                    .foregroundColor(ManuscriptTheme.parchmentLight.opacity(0.9))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+            }
+
+            Spacer(minLength: 6)
+
+            if case .selectTarget = engine.pendingAction {
+                Button("Cancel") { engine.cancelPendingAction() }
+                    .font(.system(size: 12, weight: .bold, design: .serif))
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(Capsule().fill(Color.red.opacity(0.8)))
+            } else if !engine.isAIThinking && engine.winnerIndex == nil {
+                Button(action: { engine.advancePhase() }) {
+                    Text(primaryButtonTitle)
+                        .font(.system(size: 12.5, weight: .heavy, design: .serif))
+                        .foregroundColor(ManuscriptTheme.inkDark)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .background(Capsule().fill(ManuscriptTheme.goldGradient))
+                }
+            } else if engine.isAIThinking {
+                ProgressView()
+                    .tint(ManuscriptTheme.goldLight)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(ManuscriptTheme.velvetCard)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .stroke(ManuscriptTheme.goldMid, lineWidth: 1.2)
+                )
+        )
+        .padding(.horizontal, 8)
+    }
+
+    private var primaryButtonTitle: String {
+        switch engine.phase {
+        case .main1:
+            let canAtk = engine.activePlayer.battlefield.contains { $0.canAttack }
+            return canAtk ? "Combat →" : "End Turn"
+        case .declareAttackers:
+            return engine.selectedAttackers.isEmpty ? "Skip Combat" : "Attack (\(engine.selectedAttackers.count))"
+        case .declareBlockers:
+            return "Resolve Combat"
+        case .main2:
+            return "End Turn"
+        }
+    }
+
+    private func apparitionModal(card: CardDefinition) -> some View {
+        ZStack {
+            Color.black.opacity(0.78).ignoresSafeArea()
+            VStack(spacing: 14) {
+                Text(card.name)
+                    .font(.system(size: 20, weight: .bold, design: .serif))
+                    .foregroundColor(ManuscriptTheme.goldLight)
+                Text("Choose one mystical outcome:")
+                    .font(.system(size: 13, design: .serif))
+                    .foregroundColor(ManuscriptTheme.parchmentLight)
+
+                Button {
+                    engine.resolveApparitionChoice(option: 0)
+                } label: {
+                    Text("Deal 3 Morale Damage & Gain 3 Pride")
+                        .font(.system(size: 14, weight: .bold, design: .serif))
+                        .foregroundColor(ManuscriptTheme.inkDark)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(RoundedRectangle(cornerRadius: 10).fill(ManuscriptTheme.goldGradient))
+                }
+
+                Button {
+                    engine.resolveApparitionChoice(option: 1)
+                } label: {
+                    Text("Opponent Discards 2 Random Cards")
+                        .font(.system(size: 14, weight: .bold, design: .serif))
+                        .foregroundColor(ManuscriptTheme.parchmentLight)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(RoundedRectangle(cornerRadius: 10).fill(Faction.traditionalist.primaryColor))
+                }
+
+                Button("Cancel") { engine.cancelPendingAction() }
+                    .font(.system(size: 13, design: .serif))
+                    .foregroundColor(ManuscriptTheme.parchmentDark)
+            }
+            .padding(20)
+            .background(
+                RoundedRectangle(cornerRadius: 16)
+                    .fill(ManuscriptTheme.velvetCard)
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(ManuscriptTheme.goldGradient, lineWidth: 2))
+            )
+            .padding(24)
+        }
+    }
+
+    private var passCurtainOverlay: some View {
+        ZStack {
+            ManuscriptTheme.velvetBg.opacity(0.97).ignoresSafeArea()
+            VStack(spacing: 16) {
+                Image(systemName: "hand.raised.fill")
+                    .font(.system(size: 38))
+                    .foregroundColor(ManuscriptTheme.goldLight)
+                Text("Pass the iPhone to")
+                    .font(.system(size: 15, design: .serif))
+                    .foregroundColor(ManuscriptTheme.parchmentDark)
+                Text(engine.players[viewerIdx].name)
+                    .font(.system(size: 24, weight: .bold, design: .serif))
+                    .foregroundColor(ManuscriptTheme.goldLight)
+                Button("I’m Ready") {
+                    engine.showPassCurtain = false
+                }
+                .font(.system(size: 16, weight: .bold, design: .serif))
+                .foregroundColor(ManuscriptTheme.inkDark)
+                .padding(.horizontal, 36)
+                .padding(.vertical, 12)
+                .background(Capsule().fill(ManuscriptTheme.goldGradient))
+            }
+        }
+    }
+
+    private func victoryOverlay(winnerIndex: Int) -> some View {
+        ZStack {
+            Color.black.opacity(0.82).ignoresSafeArea()
+            VStack(spacing: 14) {
+                Image(systemName: "crown.fill")
+                    .font(.system(size: 44))
+                    .foregroundStyle(ManuscriptTheme.goldGradient)
+                Text("LITURGY WAR DECIDED!")
+                    .font(.system(size: 22, weight: .black, design: .serif))
+                    .foregroundColor(ManuscriptTheme.goldLight)
+                Text("\(engine.players[winnerIndex].name) wins the parish!")
+                    .font(.system(size: 15, weight: .semibold, design: .serif))
+                    .foregroundColor(ManuscriptTheme.parchmentLight)
+                    .multilineTextAlignment(.center)
+                HStack(spacing: 12) {
+                    Button("Rematch") {
+                        engine.startNewGame(
+                            player1Faction: engine.players[0].faction,
+                            player2Faction: engine.players[1].faction,
+                            mode: engine.mode
+                        )
+                    }
+                    .font(.system(size: 15, weight: .bold, design: .serif))
+                    .foregroundColor(ManuscriptTheme.inkDark)
+                    .padding(.horizontal, 22)
+                    .padding(.vertical, 11)
+                    .background(Capsule().fill(ManuscriptTheme.goldGradient))
+
+                    Button("Home") { onExit() }
+                        .font(.system(size: 15, weight: .bold, design: .serif))
+                        .foregroundColor(ManuscriptTheme.parchmentLight)
+                        .padding(.horizontal, 22)
+                        .padding(.vertical, 11)
+                        .background(Capsule().stroke(ManuscriptTheme.goldMid, lineWidth: 1.5))
+                }
+            }
+            .padding(24)
+            .background(
+                RoundedRectangle(cornerRadius: 18)
+                    .fill(ManuscriptTheme.velvetCard)
+                    .overlay(RoundedRectangle(cornerRadius: 18).stroke(ManuscriptTheme.goldGradient, lineWidth: 2.5))
+            )
+            .padding(24)
+        }
+    }
+}
+
+// MARK: - Card Compendium & Deck Builder
+struct CompendiumView: View {
+    @EnvironmentObject var deckStore: DeckStore
+    let onBack: () -> Void
+
+    @State private var selectedFaction: Faction? = nil
+    @State private var searchText: String = ""
+    @State private var deckBuilderMode: Bool = false
+    @State private var inspectedCard: CardDefinition? = nil
+
+    private var filteredCards: [CardDefinition] {
+        CardCatalog.allCards.filter { card in
+            if let f = selectedFaction, card.faction != f { return false }
+            if !searchText.isEmpty {
+                let q = searchText.lowercased()
+                return card.name.lowercased().contains(q)
+                    || card.rulesText.lowercased().contains(q)
+                    || card.flavorText.lowercased().contains(q)
+                    || card.kind.rawValue.lowercased().contains(q)
+            }
+            return true
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: 8) {
+            HStack {
+                Button(action: onBack) {
+                    Label("Home", systemImage: "chevron.left")
+                        .font(.system(size: 14, weight: .bold, design: .serif))
+                        .foregroundColor(ManuscriptTheme.goldLight)
+                }
+                Spacer()
+                Text(deckBuilderMode ? "Deck Builder (\(deckStore.customDeckIDs.count)/40)" : "Card Compendium (\(filteredCards.count))")
+                    .font(.system(size: 15, weight: .bold, design: .serif))
+                    .foregroundColor(ManuscriptTheme.parchmentLight)
+                Spacer()
+                Button(deckBuilderMode ? "Browse" : "Deck") {
+                    deckBuilderMode.toggle()
+                }
+                .font(.system(size: 12.5, weight: .bold, design: .serif))
+                .foregroundColor(ManuscriptTheme.inkDark)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(Capsule().fill(ManuscriptTheme.goldGradient))
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, 8)
+
+            // Search & Faction filter
+            HStack(spacing: 6) {
+                filterChip("All", faction: nil)
+                filterChip("RadTrad", faction: .traditionalist)
+                filterChip("Modernist", faction: .modernist)
+                filterChip("Neutral", faction: .neutral)
+            }
+            .padding(.horizontal, 12)
+
+            TextField("Search 64 cards...", text: $searchText)
+                .textFieldStyle(.plain)
+                .font(.system(size: 13, design: .serif))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(
+                    RoundedRectangle(cornerRadius: 9)
+                        .fill(Color.white.opacity(0.08))
+                        .overlay(RoundedRectangle(cornerRadius: 9).stroke(ManuscriptTheme.goldDark, lineWidth: 1))
+                )
+                .padding(.horizontal, 12)
+
+            if deckBuilderMode {
+                HStack(spacing: 8) {
+                    Button("Load RadTrad 40") { deckStore.loadPreset(.traditionalist) }
+                        .font(.system(size: 11.5, weight: .bold, design: .serif))
+                        .foregroundColor(ManuscriptTheme.parchmentLight)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(Capsule().fill(Faction.traditionalist.primaryColor))
+                    Button("Load Modernist 40") { deckStore.loadPreset(.modernist) }
+                        .font(.system(size: 11.5, weight: .bold, design: .serif))
+                        .foregroundColor(ManuscriptTheme.parchmentLight)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(Capsule().fill(Faction.modernist.primaryColor))
+                }
+            }
+
+            ScrollView {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 12) {
+                    ForEach(filteredCards) { card in
+                        VStack(spacing: 4) {
+                            FullManuscriptCardView(card: card)
+                                .onTapGesture { inspectedCard = card }
+
+                            if deckBuilderMode {
+                                HStack(spacing: 10) {
+                                    Button { deckStore.remove(card) } label: {
+                                        Image(systemName: "minus.circle.fill")
+                                            .foregroundColor(.red)
+                                    }
+                                    Text("\(deckStore.count(of: card.id))")
+                                        .font(.system(size: 13, weight: .bold, design: .serif))
+                                        .foregroundColor(ManuscriptTheme.goldLight)
+                                    Button { deckStore.add(card) } label: {
+                                        Image(systemName: "plus.circle.fill")
+                                            .foregroundColor(.green)
+                                    }
+                                }
+                                .padding(.vertical, 2)
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.bottom, 20)
+            }
+        }
+        .sheet(item: $inspectedCard) { card in
+            ZStack {
+                ManuscriptTheme.velvetBg.ignoresSafeArea()
+                VStack(spacing: 14) {
+                    FullManuscriptCardView(card: card)
+                        .padding(.horizontal, 22)
+                    Button("Close") { inspectedCard = nil }
+                        .font(.system(size: 15, weight: .bold, design: .serif))
+                        .foregroundColor(ManuscriptTheme.inkDark)
+                        .padding(.horizontal, 30)
+                        .padding(.vertical, 10)
+                        .background(Capsule().fill(ManuscriptTheme.goldGradient))
+                }
+                .padding(.vertical, 16)
+            }
+        }
+    }
+
+    private func filterChip(_ label: String, faction: Faction?) -> some View {
+        let active = selectedFaction == faction
+        return Button {
+            selectedFaction = faction
+        } label: {
+            Text(label)
+                .font(.system(size: 12, weight: .bold, design: .serif))
+                .foregroundColor(active ? ManuscriptTheme.inkDark : ManuscriptTheme.parchmentLight)
+                .padding(.horizontal, 11)
+                .padding(.vertical, 6)
+                .background(
+                    Capsule()
+                        .fill(active ? ManuscriptTheme.goldGradient : LinearGradient(colors: [Color.white.opacity(0.08)], startPoint: .top, endPoint: .bottom))
+                )
+        }
+    }
+}
+
+// MARK: - Rules Scroll
+struct RulesScrollView: View {
+    let onBack: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Button(action: onBack) {
+                    Label("Back", systemImage: "chevron.left")
+                        .font(.system(size: 14, weight: .bold, design: .serif))
+                        .foregroundColor(ManuscriptTheme.goldLight)
+                }
+                Spacer()
+                Text("How to Play")
+                    .font(.system(size: 18, weight: .bold, design: .serif))
+                    .foregroundColor(ManuscriptTheme.goldLight)
+                Spacer()
+                Color.clear.frame(width: 52, height: 1)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    ruleSection(
+                        title: "1. Objective",
+                        body: "Both players begin with 20 Parish Morale and a 40-card deck. Summon Catholics, equip Devotions, and launch satirical Arguments to reduce your opponent’s Parish Morale to 0."
+                    )
+                    ruleSection(
+                        title: "2. Sanctuaries & Grace",
+                        body: "Once per turn during your Main Phase, play 1 Sanctuary card from your hand. Each untapped Sanctuary provides 1 Grace to pay for cards. All your Sanctuaries and Catholics untap automatically at the start of your turn."
+                    )
+                    ruleSection(
+                        title: "3. Turn Phases",
+                        body: "• Untap & Draw: Automatic at turn start (first player skips Draw on Turn 1).\n• Main Phase: Play 1 Sanctuary, summon Catholics, equip Devotions, and cast Arguments, Decrees, or Scandals.\n• Combat Phase: Tap ready Catholics to declare Attackers. The defender assigns untapped Catholics as Blockers. Unblocked Attackers damage opposing Morale!\n• Second Main & End: Cast any remaining cards, then pass the turn. Surviving Catholics heal to full Defense at end of turn."
+                    )
+                    ruleSection(
+                        title: "4. The Pride Meter (0–10)",
+                        body: "Many spicy cards grant Pride. Watch your Pride meter! If your Pride ever reaches 10, you suffer a Humility Check: you immediately lose 3 Parish Morale, discard 1 random card, and reset Pride to 0. Cards like Silent Adoration and The Confessional Line reduce Pride."
+                    )
+                    ruleSection(
+                        title: "5. Keywords",
+                        body: "• Zeal: Can attack the turn it enters play.\n• Steadfast: Does not tap when attacking.\n• Scrupulous: Deals combat damage first.\n• Charismatic: Damage dealt restores your Parish Morale.\n• Defender: Cannot attack, but excels at blocking."
+                    )
+                }
+                .padding(16)
+            }
+        }
+        .background(ManuscriptTheme.velvetBg.ignoresSafeArea())
+    }
+
+    private func ruleSection(title: String, body: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.system(size: 15, weight: .bold, design: .serif))
+                .foregroundColor(ManuscriptTheme.goldLight)
+            Text(body)
+                .font(.system(size: 13.5, design: .serif))
+                .foregroundColor(ManuscriptTheme.parchmentLight)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(ManuscriptTheme.velvetCard)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(ManuscriptTheme.goldDark, lineWidth: 1.2)
+                )
+        )
+    }
+}
