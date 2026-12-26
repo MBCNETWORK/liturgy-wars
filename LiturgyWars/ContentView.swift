@@ -47,11 +47,48 @@ struct ContentView: View {
                 RulesScrollView(onBack: { screen = .home })
             }
         }
+        #if DEBUG
+        .onAppear {
+            let args = ProcessInfo.processInfo.arguments
+            if args.contains("--shot-battle") {
+                engine.startNewGame(player1Faction: .traditionalist, player2Faction: .modernist, mode: .vsAI)
+                let all = CardCatalog.allCards
+                let tradSanc = all.first(where: { $0.kind == .sanctuary && $0.faction == .traditionalist }) ?? all[0]
+                let modSanc = all.first(where: { $0.kind == .sanctuary && $0.faction == .modernist }) ?? all[0]
+                let tradCaths = all.filter { $0.kind == .catholic && $0.faction == .traditionalist }
+                let modCaths = all.filter { $0.kind == .catholic && $0.faction == .modernist }
+                engine.turnNumber = 3
+                engine.players[0].morale = 18
+                engine.players[0].pride = 2
+                engine.players[1].morale = 15
+                engine.players[1].pride = 1
+                engine.players[0].sanctuaries = (0..<3).map { _ in Permanent(card: tradSanc) }
+                engine.players[1].sanctuaries = (0..<3).map { _ in Permanent(card: modSanc) }
+                if tradCaths.count >= 2 {
+                    var p1 = Permanent(card: tradCaths[0]); p1.summoningSick = false
+                    var p2 = Permanent(card: tradCaths[1]); p2.summoningSick = false
+                    engine.players[0].battlefield = [p1, p2]
+                }
+                if modCaths.count >= 2 {
+                    var e1 = Permanent(card: modCaths[0]); e1.summoningSick = false
+                    var e2 = Permanent(card: modCaths[1]); e2.summoningSick = false
+                    engine.players[1].battlefield = [e1, e2]
+                }
+                engine.statusBanner = "Turn 3 — Your Main Phase. Tap a card to cast or attack!"
+                screen = .battle
+            } else if args.contains("--shot-compendium") {
+                screen = .compendium
+            } else if args.contains("--shot-rules") {
+                screen = .rules
+            }
+        }
+        #endif
     }
 }
 
 // MARK: - Home Screen
 struct HomeScreenView: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @EnvironmentObject var deckStore: DeckStore
     @Binding var chosenFaction: Faction
     @Binding var useCustomDeck: Bool
@@ -223,7 +260,10 @@ struct HomeScreenView: View {
                 }
             }
             .padding(.horizontal, 16)
+            .padding(.top, horizontalSizeClass == .regular ? 48 : 0)
             .padding(.bottom, 24)
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity)
         }
     }
 
@@ -949,10 +989,11 @@ struct CompendiumView: View {
             }
 
             ScrollView {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 12) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 270, maximum: 310), spacing: 16)], spacing: 16) {
                     ForEach(filteredCards) { card in
                         VStack(spacing: 4) {
                             FullManuscriptCardView(card: card)
+                                .frame(maxWidth: 300)
                                 .onTapGesture { inspectedCard = card }
 
                             if deckBuilderMode {

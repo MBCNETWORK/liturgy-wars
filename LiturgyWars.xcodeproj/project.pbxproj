@@ -258,7 +258,7 @@
 
 /* Begin XCConfigurationList section */
 		LWCL01 /* Build configuration list for PBXProject "LiturgyWars" */ = {
-			isa = XCBuildConfiguration;
+			isa = XCConfigurationList;
 			buildConfigurations = (
 				LWBC01 /* Debug */,
 				LWBC02 /* Release */,
@@ -267,7 +267,7 @@
 			defaultConfigurationName = Release;
 		};
 		LWCL02 /* Build configuration list for PBXNativeTarget "LiturgyWars" */ = {
-			isa = XCBuildConfiguration;
+			isa = XCConfigurationList;
 			buildConfigurations = (
 				LWBC03 /* Debug */,
 				LWBC04 /* Release */,

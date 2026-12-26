@@ -74,14 +74,14 @@ enum Keyword: String, CaseIterable, Codable, Hashable {
     }
 }
 
-enum TargetRequirement: Equatable, Codable {
+enum TargetRequirement: Equatable, Codable, Hashable {
     case none
     case ownCatholic
     case enemyCatholic
     case anyCatholic
 }
 
-enum CardEffect: Equatable, Codable {
+enum CardEffect: Equatable, Codable, Hashable {
     case none
     case draw(Int)
     case healMorale(Int)
