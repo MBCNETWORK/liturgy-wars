@@ -353,6 +353,7 @@ struct BoardPermanentView: View {
     let isBlocking: Bool
     let isSelectedBlocker: Bool
     let isValidTarget: Bool
+    var combatPairNumber: Int? = nil
     let onTap: () -> Void
     let onInspect: () -> Void
 
@@ -435,19 +436,33 @@ struct BoardPermanentView: View {
             .onLongPressGesture(perform: onInspect)
 
             if isAttacking {
-                Image(systemName: "flame.fill")
-                    .font(.system(size: 12))
-                    .foregroundColor(.red)
-                    .padding(3)
-                    .background(Circle().fill(Color.black.opacity(0.8)))
-                    .offset(x: 4, y: -4)
+                HStack(spacing: 2) {
+                    Image(systemName: "flame.fill")
+                        .font(.system(size: 10))
+                    if let pair = combatPairNumber {
+                        Text("\(pair)")
+                            .font(.system(size: 9, weight: .black, design: .serif))
+                    }
+                }
+                .foregroundColor(.red)
+                .padding(.horizontal, combatPairNumber != nil ? 5 : 3)
+                .padding(.vertical, 3)
+                .background(Capsule().fill(Color.black.opacity(0.85)))
+                .offset(x: 4, y: -4)
             } else if isBlocking || isSelectedBlocker {
-                Image(systemName: "shield.lefthalf.filled")
-                    .font(.system(size: 12))
-                    .foregroundColor(.cyan)
-                    .padding(3)
-                    .background(Circle().fill(Color.black.opacity(0.8)))
-                    .offset(x: 4, y: -4)
+                HStack(spacing: 2) {
+                    Image(systemName: "shield.lefthalf.filled")
+                        .font(.system(size: 10))
+                    if let pair = combatPairNumber {
+                        Text("\(pair)")
+                            .font(.system(size: 9, weight: .black, design: .serif))
+                    }
+                }
+                .foregroundColor(.cyan)
+                .padding(.horizontal, combatPairNumber != nil ? 5 : 3)
+                .padding(.vertical, 3)
+                .background(Capsule().fill(Color.black.opacity(0.85)))
+                .offset(x: 4, y: -4)
             }
         }
     }

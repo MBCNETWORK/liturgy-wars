@@ -89,16 +89,20 @@ enum CardEffect: Equatable, Codable {
     case damageEnemyCatholic(Int)
     case destroyEnemyCatholic(maxDef: Int?)
     case destroyHighAtkEnemy(minAtk: Int)
-    case buffOwnBoard(atk: Int, def: Int)
+    case buffOwnBoard(atk: Int, def: Int, draw: Int)
     case debuffEnemyBoard(atk: Int)
     case debuffTargetEnemy(atk: Int)
     case buffTargetOwn(atk: Int, def: Int, zeal: Bool)
     case summonTokens(count: Int, name: String, atk: Int, def: Int, faction: Faction, art: String)
     case adjustPride(Int)
+    case giveOpponentPride(pride: Int, draw: Int)
     case opponentDiscard(Int)
-    case boardWipeEnemy(Int)
+    case boardWipeEnemy(damage: Int, heal: Int)
     case tapAndDamageEnemy(Int)
+    case tapAllAndDamageEnemy(Int)
+    case untapOwnAndReducePride(pride: Int, draw: Int)
     case modalApparition
+    case modalSynod
     case healAndDraw(morale: Int, draw: Int)
     case damageAndHeal(damage: Int, heal: Int)
     case reducePrideAndHeal(pride: Int, heal: Int)
@@ -197,6 +201,7 @@ struct Permanent: Identifiable, Equatable {
     var tempDef: Int = 0
     var attachedDevotions: [CardDefinition] = []
     var extraKeywords: [Keyword] = []
+    var tempKeywords: Set<Keyword> = []
 
     init(card: CardDefinition) {
         self.id = UUID()
@@ -207,6 +212,7 @@ struct Permanent: Identifiable, Equatable {
     var allKeywords: Set<Keyword> {
         var set = Set(card.keywords)
         for k in extraKeywords { set.insert(k) }
+        for k in tempKeywords { set.insert(k) }
         for dev in attachedDevotions {
             if let dk = dev.devotionKeyword { set.insert(dk) }
         }

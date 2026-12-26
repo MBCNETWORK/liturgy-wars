@@ -81,7 +81,7 @@ struct HomeScreenView: View {
                         .italic()
                         .foregroundColor(ManuscriptTheme.parchmentLight)
 
-                    Text("64 Illuminated Cards • Turn-Based Strategy • 100% Offline")
+                    Text("\(CardCatalog.allCards.count) Illuminated Cards • Turn-Based Strategy • 100% Offline")
                         .font(.system(size: 11, weight: .medium, design: .serif))
                         .foregroundColor(ManuscriptTheme.parchmentDark)
                 }
@@ -182,7 +182,7 @@ struct HomeScreenView: View {
                         Button(action: onCompendium) {
                             HStack(spacing: 6) {
                                 Image(systemName: "rectangle.stack.fill")
-                                Text("64 Cards & Deck")
+                                Text("\(CardCatalog.allCards.count) Cards & Deck")
                                     .font(.system(size: 13.5, weight: .bold, design: .serif))
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.8)
@@ -292,6 +292,7 @@ struct BattlefieldView: View {
     let onExit: () -> Void
 
     @State private var inspectedCard: CardDefinition? = nil
+    @State private var inspectedPermanent: Permanent? = nil
     @State private var showLog: Bool = false
     @State private var showRules: Bool = false
 
@@ -375,6 +376,11 @@ struct BattlefieldView: View {
                 apparitionModal(card: card)
             }
 
+            // Modal: The Synodal Working Document Choice
+            if case .modalSynod(_, let card) = engine.pendingAction {
+                synodModal(card: card)
+            }
+
             // Modal: Pass & Play Privacy Curtain
             if engine.showPassCurtain {
                 passCurtainOverlay
@@ -385,13 +391,37 @@ struct BattlefieldView: View {
                 victoryOverlay(winnerIndex: winner)
             }
         }
-        .sheet(item: $inspectedCard) { card in
+        .sheet(item: $inspectedCard, onDismiss: { inspectedPermanent = nil }) { card in
             ZStack {
                 ManuscriptTheme.velvetBg.ignoresSafeArea()
-                VStack(spacing: 14) {
+                VStack(spacing: 12) {
+                    if let perm = inspectedPermanent {
+                        VStack(spacing: 3) {
+                            Text("In Play: \(perm.effectiveAtk)/\(perm.remainingDef)\(perm.allKeywords.isEmpty ? "" : " • " + perm.allKeywords.map(\.rawValue).sorted().joined(separator: ", "))")
+                                .font(.system(size: 12, weight: .bold, design: .serif))
+                                .foregroundColor(ManuscriptTheme.goldLight)
+                            if !perm.attachedDevotions.isEmpty {
+                                Text("Equipped: \(perm.attachedDevotions.map(\.name).joined(separator: ", "))")
+                                    .font(.system(size: 11, design: .serif))
+                                    .foregroundColor(ManuscriptTheme.parchmentLight)
+                                    .multilineTextAlignment(.center)
+                            }
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .background(
+                            RoundedRectangle(cornerRadius: 10)
+                                .fill(ManuscriptTheme.velvetCard)
+                                .overlay(RoundedRectangle(cornerRadius: 10).stroke(ManuscriptTheme.goldDark, lineWidth: 1))
+                        )
+                        .padding(.horizontal, 24)
+                    }
                     FullManuscriptCardView(card: card)
                         .padding(.horizontal, 24)
-                    Button("Close") { inspectedCard = nil }
+                    Button("Close") {
+                        inspectedCard = nil
+                        inspectedPermanent = nil
+                    }
                         .font(.system(size: 15, weight: .bold, design: .serif))
                         .foregroundColor(ManuscriptTheme.inkDark)
                         .padding(.horizontal, 30)
@@ -530,8 +560,12 @@ struct BattlefieldView: View {
                                 isBlocking: isBlk,
                                 isSelectedBlocker: isSelBlk,
                                 isValidTarget: isTarget,
+                                combatPairNumber: engine.combatPairNumber(for: perm.id),
                                 onTap: { handlePermanentTap(perm, isOpponentRow: isOpponentRow) },
-                                onInspect: { inspectedCard = perm.card }
+                                onInspect: {
+                                    inspectedPermanent = perm
+                                    inspectedCard = perm.card
+                                }
                             )
                         }
                     }
@@ -566,6 +600,7 @@ struct BattlefieldView: View {
             return
         }
 
+        inspectedPermanent = perm
         inspectedCard = perm.card
     }
 
@@ -592,13 +627,29 @@ struct BattlefieldView: View {
                     .padding(.vertical, 8)
                     .background(Capsule().fill(Color.red.opacity(0.8)))
             } else if !engine.isAIThinking && engine.winnerIndex == nil {
-                Button(action: { engine.advancePhase() }) {
-                    Text(primaryButtonTitle)
-                        .font(.system(size: 12.5, weight: .heavy, design: .serif))
-                        .foregroundColor(ManuscriptTheme.inkDark)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 8)
-                        .background(Capsule().fill(ManuscriptTheme.goldGradient))
+                HStack(spacing: 6) {
+                    if engine.phase == .declareAttackers && engine.activePlayer.battlefield.filter({ $0.canAttack }).count >= 2 {
+                        Button(action: { engine.toggleAllAttackers() }) {
+                            Text("All")
+                                .font(.system(size: 11.5, weight: .bold, design: .serif))
+                                .foregroundColor(ManuscriptTheme.goldLight)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 8)
+                                .background(
+                                    Capsule()
+                                        .fill(Color.white.opacity(0.08))
+                                        .overlay(Capsule().stroke(ManuscriptTheme.goldMid, lineWidth: 1))
+                                )
+                        }
+                    }
+                    Button(action: { engine.advancePhase() }) {
+                        Text(primaryButtonTitle)
+                            .font(.system(size: 12.5, weight: .heavy, design: .serif))
+                            .foregroundColor(ManuscriptTheme.inkDark)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .background(Capsule().fill(ManuscriptTheme.goldGradient))
+                    }
                 }
             } else if engine.isAIThinking {
                 ProgressView()
@@ -679,6 +730,54 @@ struct BattlefieldView: View {
         }
     }
 
+    private func synodModal(card: CardDefinition) -> some View {
+        ZStack {
+            Color.black.opacity(0.78).ignoresSafeArea()
+            VStack(spacing: 14) {
+                Text(card.name)
+                    .font(.system(size: 19, weight: .bold, design: .serif))
+                    .foregroundColor(ManuscriptTheme.goldLight)
+                    .multilineTextAlignment(.center)
+                Text("Choose one synodal synthesis:")
+                    .font(.system(size: 13, design: .serif))
+                    .foregroundColor(ManuscriptTheme.parchmentLight)
+
+                Button {
+                    engine.resolveSynodChoice(option: 0)
+                } label: {
+                    Text("Draw 2 Cards & Gain 3 Parish Morale")
+                        .font(.system(size: 14, weight: .bold, design: .serif))
+                        .foregroundColor(ManuscriptTheme.inkDark)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(RoundedRectangle(cornerRadius: 10).fill(ManuscriptTheme.goldGradient))
+                }
+
+                Button {
+                    engine.resolveSynodChoice(option: 1)
+                } label: {
+                    Text("Opponent Gains +3 Pride & Discards 1")
+                        .font(.system(size: 14, weight: .bold, design: .serif))
+                        .foregroundColor(ManuscriptTheme.parchmentLight)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(RoundedRectangle(cornerRadius: 10).fill(Faction.modernist.primaryColor))
+                }
+
+                Button("Cancel") { engine.cancelPendingAction() }
+                    .font(.system(size: 13, design: .serif))
+                    .foregroundColor(ManuscriptTheme.parchmentDark)
+            }
+            .padding(20)
+            .background(
+                RoundedRectangle(cornerRadius: 16)
+                    .fill(ManuscriptTheme.velvetCard)
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(ManuscriptTheme.goldGradient, lineWidth: 2))
+            )
+            .padding(24)
+        }
+    }
+
     private var passCurtainOverlay: some View {
         ZStack {
             ManuscriptTheme.velvetBg.opacity(0.97).ignoresSafeArea()
@@ -715,16 +814,18 @@ struct BattlefieldView: View {
                     .font(.system(size: 22, weight: .black, design: .serif))
                     .foregroundColor(ManuscriptTheme.goldLight)
                 Text("\(engine.players[winnerIndex].name) wins the parish!")
-                    .font(.system(size: 15, weight: .semibold, design: .serif))
+                    .font(.system(size: 16, weight: .bold, design: .serif))
                     .foregroundColor(ManuscriptTheme.parchmentLight)
                     .multilineTextAlignment(.center)
+                Text(engine.victoryHeadline(for: winnerIndex))
+                    .font(.system(size: 12.5, design: .serif))
+                    .italic()
+                    .foregroundColor(ManuscriptTheme.parchmentDark)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 6)
                 HStack(spacing: 12) {
                     Button("Rematch") {
-                        engine.startNewGame(
-                            player1Faction: engine.players[0].faction,
-                            player2Faction: engine.players[1].faction,
-                            mode: engine.mode
-                        )
+                        engine.rematch()
                     }
                     .font(.system(size: 15, weight: .bold, design: .serif))
                     .foregroundColor(ManuscriptTheme.inkDark)
@@ -809,7 +910,7 @@ struct CompendiumView: View {
             }
             .padding(.horizontal, 12)
 
-            TextField("Search 64 cards...", text: $searchText)
+            TextField("Search \(CardCatalog.allCards.count) cards...", text: $searchText)
                 .textFieldStyle(.plain)
                 .font(.system(size: 13, design: .serif))
                 .padding(.horizontal, 12)
@@ -822,19 +923,28 @@ struct CompendiumView: View {
                 .padding(.horizontal, 12)
 
             if deckBuilderMode {
-                HStack(spacing: 8) {
-                    Button("Load RadTrad 40") { deckStore.loadPreset(.traditionalist) }
-                        .font(.system(size: 11.5, weight: .bold, design: .serif))
-                        .foregroundColor(ManuscriptTheme.parchmentLight)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(Capsule().fill(Faction.traditionalist.primaryColor))
-                    Button("Load Modernist 40") { deckStore.loadPreset(.modernist) }
-                        .font(.system(size: 11.5, weight: .bold, design: .serif))
-                        .foregroundColor(ManuscriptTheme.parchmentLight)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(Capsule().fill(Faction.modernist.primaryColor))
+                let deckCards = deckStore.customDeckCards
+                let sanctCount = deckCards.filter { $0.kind == .sanctuary }.count
+                let cathCount = deckCards.filter { $0.kind == .catholic }.count
+                let spellCount = deckCards.count - sanctCount - cathCount
+                VStack(spacing: 6) {
+                    Text("Sanctuaries: \(sanctCount) • Catholics: \(cathCount) • Spells/Devotions: \(spellCount)")
+                        .font(.system(size: 11, weight: .semibold, design: .serif))
+                        .foregroundColor(sanctCount < 10 || deckCards.count != 40 ? .orange : ManuscriptTheme.goldLight)
+                    HStack(spacing: 8) {
+                        Button("Load RadTrad 40") { deckStore.loadPreset(.traditionalist) }
+                            .font(.system(size: 11.5, weight: .bold, design: .serif))
+                            .foregroundColor(ManuscriptTheme.parchmentLight)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(Capsule().fill(Faction.traditionalist.primaryColor))
+                        Button("Load Modernist 40") { deckStore.loadPreset(.modernist) }
+                            .font(.system(size: 11.5, weight: .bold, design: .serif))
+                            .foregroundColor(ManuscriptTheme.parchmentLight)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(Capsule().fill(Faction.modernist.primaryColor))
+                    }
                 }
             }
 
@@ -942,7 +1052,7 @@ struct RulesScrollView: View {
                     )
                     ruleSection(
                         title: "4. The Pride Meter (0–10)",
-                        body: "Many spicy cards grant Pride. Watch your Pride meter! If your Pride ever reaches 10, you suffer a Humility Check: you immediately lose 3 Parish Morale, discard 1 random card, and reset Pride to 0. Cards like Silent Adoration and The Confessional Line reduce Pride."
+                        body: "Many spicy cards grant Pride—and some internet-bait cards even pile Pride onto your opponent! If either player’s Pride reaches 10, they suffer a Humility Check: lose 3 Parish Morale, discard 1 random card, and reset Pride to 0. Cards like Silent Adoration and The Confessional Line lower Pride."
                     )
                     ruleSection(
                         title: "5. Keywords",

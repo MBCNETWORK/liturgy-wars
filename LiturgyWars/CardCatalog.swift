@@ -7,7 +7,7 @@ enum CardCatalog {
         allCards.first { $0.id == id }
     }
 
-    // MARK: - Traditionalist Cards (26)
+    // MARK: - Traditionalist Cards (29)
     static let traditionalistCards: [CardDefinition] = [
         CardDefinition(
             id: "trad_sspx_dad",
@@ -21,8 +21,8 @@ enum CardCatalog {
             artName: "art_sspx_dad",
             keywords: [.steadfast],
             abilityTitle: "We Drive Two Hours for Mass",
-            rulesText: "Steadfast. Enters with +2 Pride. Hits hard and refuses to tap out of principle.",
-            flavorText: "“The nearest diocesan parish is three blocks away. Naturally, we drive to another state.”",
+            rulesText: "Steadfast. Enters with +1/+1 if you control a Latin Sanctuary. Gain 2 Pride.",
+            flavorText: "“The diocesan parish is three blocks away. Naturally, we drive across two county lines in a twelve-passenger van.”",
             effect: .none,
             prideDelta: 2
         ),
@@ -35,10 +35,10 @@ enum CardCatalog {
             cost: 2,
             artName: "art_scapulars",
             abilityTitle: "Expansion Pack",
-            rulesText: "Equip to one Catholic: they gain +0/+2. If you control 2+ Devotions, draw a card and gain 2 Pride.",
-            flavorText: "“One is sufficient, but fourteen is a statement.”",
+            rulesText: "Equip to one Catholic: +0/+2. If you control 2+ Devotions (including this), draw 1 card and gain 2 Pride.",
+            flavorText: "“One is pious. Fifteen is a layered theological armor loadout.”",
             effect: .none,
-            prideDelta: 1,
+            prideDelta: 0,
             devotionAtk: 0,
             devotionDef: 2,
             targetRequirement: .ownCatholic
@@ -53,7 +53,7 @@ enum CardCatalog {
             artName: "art_apparition",
             abilityTitle: "Ecclesiastical Investigation",
             rulesText: "Choose one: Deal 3 Morale damage & gain 3 Pride; OR opponent discards 2 cards.",
-            flavorText: "“Our Lady allegedly revealed the date, but only to a man with a YouTube channel.”",
+            flavorText: "“The bishop said wait for the commission, but a guy with a ring light already posted a three-part series.”",
             effect: .modalApparition
         ),
         CardDefinition(
@@ -65,7 +65,7 @@ enum CardCatalog {
             cost: 0,
             artName: "art_gothic_chapel",
             rulesText: "Tap: Add 1 Grace. Play up to one Sanctuary per turn.",
-            flavorText: "“No carpet, no microphones, and acoustic reverberation that lasts until Tuesday.”"
+            flavorText: "“Zero carpet, zero microphones, and stone acoustics that echo until Tuesday.”"
         ),
         CardDefinition(
             id: "trad_smells_bells",
@@ -76,7 +76,7 @@ enum CardCatalog {
             cost: 0,
             artName: "art_thurible",
             rulesText: "Tap: Add 1 Grace. When played, gain 1 Parish Morale.",
-            flavorText: "“The smoke detector was disconnected by mutual pastoral consent.”",
+            flavorText: "“The smoke detector was retired by unanimous pastoral consent.”",
             effect: .healMorale(1)
         ),
         CardDefinition(
@@ -92,7 +92,7 @@ enum CardCatalog {
             keywords: [.steadfast],
             abilityTitle: "Side-Eye from Pew Three",
             rulesText: "Steadfast. Reliable early defender of the liturgy.",
-            flavorText: "“Veiled since 2019, silently auditing your dress code since 2020.”"
+            flavorText: "“Veiled since 2019; silently auditing everyone’s footwear from Pew Three since 2020.”"
         ),
         CardDefinition(
             id: "trad_altar_boy",
@@ -107,7 +107,7 @@ enum CardCatalog {
             keywords: [.scrupulous],
             abilityTitle: "200 WPM Confiteor",
             rulesText: "Scrupulous (strikes first in combat).",
-            flavorText: "“Knows the prayers at the foot of the altar faster than he knows his times tables.”"
+            flavorText: "“Recites the prayers at the foot of the altar faster than he can tie his shoes.”"
         ),
         CardDefinition(
             id: "trad_youtube_apologist",
@@ -121,7 +121,7 @@ enum CardCatalog {
             artName: "art_theologian",
             abilityTitle: "Infiltration Livestream",
             rulesText: "When played, draw 2 cards and gain 2 Pride.",
-            flavorText: "“Smash like, subscribe, and wait till you hear my 14-part breakdown of 1969.”",
+            flavorText: "“Smash like, grab your coffee, and buckle up for my 14-part deep dive on 1969.”",
             effect: .draw(2),
             prideDelta: 2
         ),
@@ -137,7 +137,7 @@ enum CardCatalog {
             artName: "art_tradwife",
             abilityTitle: "Artisan Fermentation",
             rulesText: "When played, gain 2 Parish Morale and 1 Pride.",
-            flavorText: "“Seven kids, zero seed oils, and an unprompted opinion on your parish bulletin.”",
+            flavorText: "“Seven kids, raw milk, zero seed oils, and a fierce critique of your parish bulletin font.”",
             effect: .healMorale(2),
             prideDelta: 1
         ),
@@ -154,7 +154,7 @@ enum CardCatalog {
             keywords: [.zeal],
             abilityTitle: "Chair Empty Since 1958",
             rulesText: "Zeal. When played, gain 3 Pride.",
-            flavorText: "“Technically the last valid encyclical was printed before indoor plumbing.”",
+            flavorText: "“According to his Geocities PDF, the last valid document was printed before color TV.”",
             prideDelta: 3
         ),
         CardDefinition(
@@ -169,7 +169,7 @@ enum CardCatalog {
             artName: "art_chant",
             abilityTitle: "Square Notes Only",
             rulesText: "When played, all enemy Catholics get -1 ATK until end of turn.",
-            flavorText: "“If it has a guitar, it’s not a liturgy—it’s a youth-group campfire.”",
+            flavorText: "“If the sheet music has five lines instead of four, he’s already typing a letter.”",
             effect: .debuffEnemyBoard(atk: 1)
         ),
         CardDefinition(
@@ -185,7 +185,7 @@ enum CardCatalog {
             keywords: [.steadfast],
             abilityTitle: "Leather-Bound Missal",
             rulesText: "Steadfast. Unshakable pillar of the Sunday High Mass.",
-            flavorText: "“Owns three missals, all calfskin, none printed after 1962.”"
+            flavorText: "“Owns three calfskin missals, a pipe he only lights on feast days, and zero chill about polyester.”"
         ),
         CardDefinition(
             id: "trad_canon_sleuth",
@@ -200,7 +200,7 @@ enum CardCatalog {
             keywords: [.scrupulous],
             abilityTitle: "Actually, Canon 915...",
             rulesText: "Scrupulous. Glass-cannon debater.",
-            flavorText: "“Bookmarks the 1917 Code just in case.”"
+            flavorText: "“Keeps the 1917 Code bookmarked in Safari just in case someone gets bold on X.”"
         ),
         CardDefinition(
             id: "trad_sacristan",
@@ -215,7 +215,7 @@ enum CardCatalog {
             keywords: [.defender, .charismatic],
             abilityTitle: "100% Beeswax Mandate",
             rulesText: "Defender, Charismatic. Blocks huge threats while restoring Morale.",
-            flavorText: "“Six tall candles minimum. Paraffin is practically heresy.”"
+            flavorText: "“Six tall candles minimum. If you bring a paraffin taper into his sacristy, you’re getting a lecture.”"
         ),
         CardDefinition(
             id: "trad_fssp_icksp",
@@ -227,9 +227,9 @@ enum CardCatalog {
             attack: 4,
             defense: 2,
             artName: "art_chapel_dad",
-            abilityTitle: "Blue Lace vs. Black Cassock",
+            abilityTitle: "Blue Pom-Pom vs. Black Cassock",
             rulesText: "When played, gain 2 Pride.",
-            flavorText: "“We agree on 99.8% of everything, which naturally makes us mortal rivals.”",
+            flavorText: "“We agree on 99.8% of everything, which naturally makes us mortal rivals in the comments.”",
             prideDelta: 2
         ),
         CardDefinition(
@@ -242,9 +242,9 @@ enum CardCatalog {
             attack: 2,
             defense: 4,
             artName: "art_sspx_dad",
-            abilityTitle: "Kneeling & On the Tongue",
+            abilityTitle: "Kneeler Blueprint Ready",
             rulesText: "When played, deal 1 damage to opponent and gain 1 Morale.",
-            flavorText: "“Paten held steady at chin level. No exceptions.”",
+            flavorText: "“Has measured the sanctuary floor three times and already got a quote from a local stonemason.”",
             effect: .damageAndHeal(damage: 1, heal: 1)
         ),
         CardDefinition(
@@ -259,8 +259,41 @@ enum CardCatalog {
             artName: "art_thurible",
             abilityTitle: "Six Silk Bookmarks",
             rulesText: "When played, draw 1 card.",
-            flavorText: "“Has six colored ribbons and still flipped to the Feast of St. Polycarp by mistake.”",
+            flavorText: "“Six colored ribbons and he still flipped to the Feast of St. Polycarp by mistake.”",
             effect: .draw(1)
+        ),
+        CardDefinition(
+            id: "trad_marble_avatar",
+            name: "Marble-Statue Twitter Account",
+            faction: .traditionalist,
+            kind: .catholic,
+            subtype: "Commentator",
+            cost: 2,
+            attack: 3,
+            defense: 1,
+            artName: "art_chant",
+            keywords: [.zeal],
+            abilityTitle: "Quote-Tweet in Latin",
+            rulesText: "Zeal. When played, opponent gains 2 Pride.",
+            flavorText: "“Bio reads ‘Deus Vult • Thomist • 19.’ Has extremely strong feelings about your choir’s organ.”",
+            effect: .giveOpponentPride(pride: 2, draw: 0)
+        ),
+        CardDefinition(
+            id: "trad_holy_week_purist",
+            name: "1955 Holy Week Purist",
+            faction: .traditionalist,
+            kind: .catholic,
+            subtype: "Traditionalist",
+            cost: 4,
+            attack: 3,
+            defense: 5,
+            artName: "art_gothic_chapel",
+            keywords: [.scrupulous],
+            abilityTitle: "Pre-Bugnini Deep Cut",
+            rulesText: "Scrupulous. When played, draw 1 card and gain 1 Pride.",
+            flavorText: "“Will happily explain the 1955 rubrics before you even finish pouring your coffee.”",
+            effect: .draw(1),
+            prideDelta: 1
         ),
         CardDefinition(
             id: "trad_thurible",
@@ -272,7 +305,7 @@ enum CardCatalog {
             artName: "art_thurible",
             abilityTitle: "Cloud of Unknowing",
             rulesText: "Equip to one Catholic: they gain +2/+1 and Scrupulous.",
-            flavorText: "“If the fire alarm didn’t chirp during the Gospel, did you even incense?”",
+            flavorText: "“If you can still see the back pew during the Gloria, add two more scoops of frankincense.”",
             devotionAtk: 2,
             devotionDef: 1,
             devotionKeyword: .scrupulous,
@@ -288,7 +321,7 @@ enum CardCatalog {
             artName: "art_scapulars",
             abilityTitle: "Gilded Edge",
             rulesText: "Equip to one Catholic: they gain +2/+2. Gain 1 Pride.",
-            flavorText: "“Weighs four pounds and doubles as a theological citation.”",
+            flavorText: "“Weighs four pounds, smells like calfskin, and ends any pew debate on impact.”",
             prideDelta: 1,
             devotionAtk: 2,
             devotionDef: 2,
@@ -320,8 +353,8 @@ enum CardCatalog {
             artName: "art_gothic_chapel",
             abilityTitle: "Facing East",
             rulesText: "Your Catholics get +1/+1 until end of turn. Draw 1 card.",
-            flavorText: "“Turning the altar around solved three problems and started four meetings.”",
-            effect: .buffOwnBoard(atk: 1, def: 1)
+            flavorText: "“Facing east solved three liturgical arguments and immediately triggered four parish meetings.”",
+            effect: .buffOwnBoard(atk: 1, def: 1, draw: 1)
         ),
         CardDefinition(
             id: "trad_sc_footnote",
@@ -333,9 +366,22 @@ enum CardCatalog {
             artName: "art_theologian",
             abilityTitle: "Latin Shall Be Preserved",
             rulesText: "Deal 3 damage to target enemy Catholic.",
-            flavorText: "“Did anybody actually read the document, or just the vibes?”",
+            flavorText: "“Did anybody on the committee actually read paragraph 36, or did we just go on vibes?”",
             effect: .damageEnemyCatholic(3),
             targetRequirement: .enemyCatholic
+        ),
+        CardDefinition(
+            id: "trad_livestream_breakdown",
+            name: "The 3-Hour Livestream Breakdown",
+            faction: .traditionalist,
+            kind: .argument,
+            subtype: "YouTube Polemic",
+            cost: 3,
+            artName: "art_theologian",
+            abilityTitle: "Red Thumbnail Arrows",
+            rulesText: "Opponent gains 3 Pride and you draw 1 card.",
+            flavorText: "“Before we get to the news, let’s spend forty minutes on my book, coffee mug, and secret societies.”",
+            effect: .giveOpponentPride(pride: 3, draw: 1)
         ),
         CardDefinition(
             id: "trad_bus_pilgrimage",
@@ -346,8 +392,8 @@ enum CardCatalog {
             cost: 4,
             artName: "art_sspx_dad",
             abilityTitle: "Blisters & Polyphony",
-            rulesText: "Summon two 2/2 Traditionalist Pilgrims. Gain 1 Pride.",
-            flavorText: "“Sixty miles on foot singing Salve Regina in the rain.”",
+            rulesText: "Summon two 2/2 Latin Pilgrims. Gain 1 Pride.",
+            flavorText: "“Sixty miles on foot in the mud singing Salve Regina—and loving every sore minute of it.”",
             effect: .summonTokens(count: 2, name: "Latin Pilgrim", atk: 2, def: 2, faction: .traditionalist, art: "art_chapel_dad"),
             prideDelta: 1
         ),
@@ -361,7 +407,7 @@ enum CardCatalog {
             artName: "art_theologian",
             abilityTitle: "Ratio’d in Latin",
             rulesText: "Destroy target enemy Catholic with 3 or less Defense. Gain 1 Pride.",
-            flavorText: "“Anathema sit—posted from a burner account with a marble statue avatar.”",
+            flavorText: "“Anathema sit—posted at 11:58 PM from an account named ‘BaroqueCrusader88.’”",
             effect: .destroyEnemyCatholic(maxDef: 3),
             prideDelta: 1,
             targetRequirement: .enemyCatholic
@@ -376,8 +422,8 @@ enum CardCatalog {
             artName: "art_apparition",
             abilityTitle: "Scorched-Earth Podcast",
             rulesText: "Deal 2 damage to all enemy Catholics. Gain 2 Pride.",
-            flavorText: "“Two hours of intense eyebrow furrowing and red thumbnail arrows.”",
-            effect: .boardWipeEnemy(2),
+            flavorText: "“Two hours of intense eyebrow furrowing, dramatic pauses, and glowing red thumbnail arrows.”",
+            effect: .boardWipeEnemy(damage: 2, heal: 0),
             prideDelta: 2
         ),
         CardDefinition(
@@ -390,12 +436,12 @@ enum CardCatalog {
             artName: "art_gothic_chapel",
             abilityTitle: "Found It in the Basement",
             rulesText: "Gain 4 Parish Morale and draw 1 card.",
-            flavorText: "“Someone hid the 1924 marble rail behind the folding tables in 1973.”",
+            flavorText: "“Someone hid the 1924 marble rail behind the bingo tables in 1973 and forgot about it.”",
             effect: .healAndDraw(morale: 4, draw: 1)
         ),
     ]
 
-    // MARK: - Modernist Cards (26)
+    // MARK: - Modernist Cards (29)
     static let modernistCards: [CardDefinition] = [
         CardDefinition(
             id: "mod_susan",
@@ -409,7 +455,7 @@ enum CardCatalog {
             artName: "art_susan",
             abilityTitle: "We’ve Done It This Way Since ’74",
             rulesText: "When played, opponent loses 2 Morale and you draw 1 card.",
-            flavorText: "“Father, the new liturgy committee voted 4–1 before you were even assigned here.”",
+            flavorText: "“Father, the liturgy committee already voted 4–1 before you were even assigned to this diocese.”",
             effect: .drainAndDraw(damage: 2, draw: 1)
         ),
         CardDefinition(
@@ -421,7 +467,7 @@ enum CardCatalog {
             cost: 0,
             artName: "art_modern_church",
             rulesText: "Tap: Add 1 Grace. Play up to one Sanctuary per turn.",
-            flavorText: "“Hand-cut orange felt doves glued with pastoral enthusiasm.”"
+            flavorText: "“Hand-cut burnt-orange felt doves glued with unstoppable pastoral enthusiasm.”"
         ),
         CardDefinition(
             id: "mod_guitar_gym",
@@ -432,7 +478,7 @@ enum CardCatalog {
             cost: 0,
             artName: "art_listening",
             rulesText: "Tap: Add 1 Grace. When played, gain 1 Parish Morale.",
-            flavorText: "“Basketball hoops retracted, folding chairs arranged in a welcoming semicircle.”",
+            flavorText: "“Basketball hoops retracted, folding chairs arranged in a radically welcoming semicircle.”",
             effect: .healMorale(1)
         ),
         CardDefinition(
@@ -448,7 +494,7 @@ enum CardCatalog {
             keywords: [.zeal],
             abilityTitle: "Capo on the Third Fret",
             rulesText: "Zeal (can attack immediately).",
-            flavorText: "“Launching into ‘Gather Us In’ before the entrance procession hits the aisle.”"
+            flavorText: "“Strumming into ‘Gather Us In’ before the entrance procession even reaches the back pew.”"
         ),
         CardDefinition(
             id: "mod_media_bishop",
@@ -463,7 +509,7 @@ enum CardCatalog {
             keywords: [.charismatic],
             abilityTitle: "Beyond Beige Catholicism",
             rulesText: "Charismatic. When played, draw 2 cards and gain 1 Pride.",
-            flavorText: "“Let’s unpack Bob Dylan, Thomas Aquinas, and why Vatican II was a gift.”",
+            flavorText: "“Let’s unpack Bob Dylan, Thomas Aquinas, and a Scorsese film in crisp 4K studio lighting.”",
             effect: .draw(2),
             prideDelta: 1
         ),
@@ -480,7 +526,7 @@ enum CardCatalog {
             keywords: [.steadfast, .charismatic],
             abilityTitle: "Unwritten Appendix",
             rulesText: "Steadfast, Charismatic. Dominant late-game presence.",
-            flavorText: "“Never directly cited in the footnotes, yet somehow authorizes everything.”"
+            flavorText: "“Never once quoted in the footnotes, yet somehow authorizes every single subcommittee decision.”"
         ),
         CardDefinition(
             id: "mod_liturgical_dancer",
@@ -495,7 +541,7 @@ enum CardCatalog {
             keywords: [.zeal],
             abilityTitle: "Interpretive Ribbon Work",
             rulesText: "Zeal. Fast, unpredictable attacker.",
-            flavorText: "“Expressing the Penitential Act through sweeping chiffon choreography.”"
+            flavorText: "“Arrived with four yards of pastel chiffon and zero interest in the General Instruction.”"
         ),
         CardDefinition(
             id: "mod_synod_facilitator",
@@ -509,7 +555,7 @@ enum CardCatalog {
             artName: "art_listening",
             abilityTitle: "Small Listening Circles",
             rulesText: "When played, both players draw 1 card and you gain 2 Morale.",
-            flavorText: "“Let’s put our feelings on neon sticky notes and walk together.”",
+            flavorText: "“Let’s put our feelings on neon sticky notes, journey together, and schedule a follow-up.”",
             effect: .bothDrawAndHeal(heal: 2)
         ),
         CardDefinition(
@@ -524,7 +570,7 @@ enum CardCatalog {
             artName: "art_susan",
             abilityTitle: "Syncopated Joy",
             rulesText: "When played, gain 2 Parish Morale.",
-            flavorText: "“Slightly ahead of the beat on every single chorus since 1982.”",
+            flavorText: "“Half a beat ahead of the choir on every single chorus since 1982, and unstoppable.”",
             effect: .healMorale(2)
         ),
         CardDefinition(
@@ -540,7 +586,7 @@ enum CardCatalog {
             keywords: [.defender],
             abilityTitle: "Zero Kneelers, Maximum Concrete",
             rulesText: "Defender. Massive wall against early Traditionalist rushes.",
-            flavorText: "“Designed a sanctuary that looks suspiciously like a municipal airport.”"
+            flavorText: "“Designed a sanctuary that looks suspiciously like a 1978 municipal airport terminal.”"
         ),
         CardDefinition(
             id: "mod_emhc",
@@ -554,7 +600,7 @@ enum CardCatalog {
             artName: "art_listening",
             abilityTitle: "Twelve-Person Sanctuary Team",
             rulesText: "When played, summon a 1/1 Parish Volunteer.",
-            flavorText: "“Twelve ministers scheduled for a 35-person Tuesday morning Mass.”",
+            flavorText: "“Twelve volunteers on the clipboard for a Tuesday morning Mass with twenty-two people.”",
             effect: .summonTokens(count: 1, name: "Parish Volunteer", atk: 1, def: 1, faction: .modernist, art: "art_listening")
         ),
         CardDefinition(
@@ -570,7 +616,7 @@ enum CardCatalog {
             keywords: [.charismatic],
             abilityTitle: "Four-Pew Handshake Tour",
             rulesText: "Charismatic. Keeps your Morale healthy.",
-            flavorText: "“Still waving at cousins across the nave halfway through the Lamb of God.”"
+            flavorText: "“Still flashing peace signs to cousins across the nave halfway through the next hymn.”"
         ),
         CardDefinition(
             id: "mod_dare_we_hope",
@@ -584,7 +630,7 @@ enum CardCatalog {
             artName: "art_bishop",
             abilityTitle: "Reasonable Hope",
             rulesText: "When played, reduce your Pride by 3 and gain 2 Morale.",
-            flavorText: "“Quotes von Balthasar so calmly that the comment section instantly ignites.”",
+            flavorText: "“Quotes von Balthasar so calmly that three YouTube channels immediately go live to respond.”",
             effect: .reducePrideAndHeal(pride: 3, heal: 2)
         ),
         CardDefinition(
@@ -599,7 +645,7 @@ enum CardCatalog {
             artName: "art_bishop",
             abilityTitle: "Slide 14 of 27",
             rulesText: "When played, draw 1 card and gain 1 Pride.",
-            flavorText: "“Today’s Gospel reminds me of a scene from Toy Story 3...”",
+            flavorText: "“Today’s reading really reminds me of that touching scene in Toy Story 3—next slide, please.”",
             effect: .draw(1),
             prideDelta: 1
         ),
@@ -615,7 +661,7 @@ enum CardCatalog {
             artName: "art_listening",
             abilityTitle: "Fellowship Hall Warmth",
             rulesText: "When played, gain 3 Parish Morale.",
-            flavorText: "“Nobody argues over rubrics while holding a glazed cruller.”",
+            flavorText: "“Nobody has ever started a schism while holding a warm glazed cruller and weak decaf.”",
             effect: .healMorale(3)
         ),
         CardDefinition(
@@ -631,7 +677,7 @@ enum CardCatalog {
             keywords: [.zeal],
             abilityTitle: "It Was the Seventies!",
             rulesText: "Zeal. When played, gain 2 Pride.",
-            flavorText: "“Look, everyone had questionable fashion in 1976—please stop screenshotting it.”",
+            flavorText: "“Look, everyone had questionable taste in 1976—please stop reposting that one photo.”",
             prideDelta: 2
         ),
         CardDefinition(
@@ -645,8 +691,8 @@ enum CardCatalog {
             defense: 2,
             artName: "art_susan",
             abilityTitle: "Lectionary Sharpie",
-            rulesText: "When played, target enemy Catholic gets -2 ATK until end of turn.",
-            flavorText: "“Improvising pronouns live from the ambo.”",
+            rulesText: "When played, up to one enemy Catholic gets -2 ATK until end of turn.",
+            flavorText: "“Editing the hymnal lyrics on the fly with a bold Sharpie and a confident smile.”",
             effect: .debuffTargetEnemy(atk: 2),
             targetRequirement: .enemyCatholic
         ),
@@ -660,7 +706,7 @@ enum CardCatalog {
             artName: "art_guitar",
             abilityTitle: "110-Decibel Strum",
             rulesText: "Equip to one Catholic: they gain +2/+1 and Zeal.",
-            flavorText: "“On Eagle’s Wings, now with an unsolicited bridge solo.”",
+            flavorText: "“On Eagle’s Wings, now featuring an unsolicited folk-rock bridge solo.”",
             devotionAtk: 2,
             devotionDef: 1,
             devotionKeyword: .zeal,
@@ -676,9 +722,25 @@ enum CardCatalog {
             artName: "art_susan",
             abilityTitle: "Glue-Gun Dove",
             rulesText: "Equip to one Catholic: they gain +1/+2.",
-            flavorText: "“Crafted from construction felt and pure committee determination.”",
+            flavorText: "“Crafted from burnt-orange felt, pipe cleaners, and pure committee grit.”",
             devotionAtk: 1,
             devotionDef: 2,
+            targetRequirement: .ownCatholic
+        ),
+        CardDefinition(
+            id: "mod_studio_lighting",
+            name: "Word-on-Fire Studio Lighting",
+            faction: .modernist,
+            kind: .devotion,
+            subtype: "Equipment",
+            cost: 2,
+            artName: "art_bishop",
+            abilityTitle: "Cinematic Three-Point Glow",
+            rulesText: "Equip to one Catholic: they gain +1/+2 and Charismatic.",
+            flavorText: "“Mahogany bookshelf, soft key light, and a crisp Flannery O’Connor quote on deck.”",
+            devotionAtk: 1,
+            devotionDef: 2,
+            devotionKeyword: .charismatic,
             targetRequirement: .ownCatholic
         ),
         CardDefinition(
@@ -691,7 +753,7 @@ enum CardCatalog {
             artName: "art_listening",
             abilityTitle: "Accompaniment",
             rulesText: "Draw 2 cards and reduce your Pride by 2.",
-            flavorText: "“Three hours, two pots of decaf, and one binder of consensus.”",
+            flavorText: "“Three hours, two carafes of decaf, and a three-ring binder of heartfelt consensus.”",
             effect: .reducePrideAndDraw(pride: 2, draw: 2)
         ),
         CardDefinition(
@@ -704,8 +766,22 @@ enum CardCatalog {
             artName: "art_guitar",
             abilityTitle: "Never-Ending Chorus",
             rulesText: "Deal 3 damage to opponent and gain 2 Parish Morale.",
-            flavorText: "“Here in this place the new light is streaming—for the next nine minutes.”",
+            flavorText: "“Here in this place the new light is streaming—for the next nine uninterrupted minutes.”",
             effect: .damageAndHeal(damage: 3, heal: 2)
+        ),
+        CardDefinition(
+            id: "mod_capo_change",
+            name: "Key-Change Capo Modulation",
+            faction: .modernist,
+            kind: .argument,
+            subtype: "Hymn",
+            cost: 2,
+            artName: "art_guitar",
+            abilityTitle: "Up Two Frets",
+            rulesText: "Target friendly Catholic gets +2/+2 until end of turn.",
+            flavorText: "“Just when you thought the fourth verse was over, the cantor slid the capo up two frets.”",
+            effect: .buffTargetOwn(atk: 2, def: 2, zeal: false),
+            targetRequirement: .ownCatholic
         ),
         CardDefinition(
             id: "mod_parish_committee",
@@ -717,7 +793,7 @@ enum CardCatalog {
             artName: "art_listening",
             abilityTitle: "Tabled Until Next Month",
             rulesText: "Tap target enemy Catholic and deal 2 damage to it.",
-            flavorText: "“We’ll form a subcommittee to review your motion on kneeling.”",
+            flavorText: "“We’ll form a subcommittee to study your motion on kneeling and revisit it in October.”",
             effect: .tapAndDamageEnemy(2),
             targetRequirement: .enemyCatholic
         ),
@@ -731,8 +807,8 @@ enum CardCatalog {
             artName: "art_modern_church",
             abilityTitle: "Aisle-Spanning Grip",
             rulesText: "Your Catholics get +1/+2 until end of turn.",
-            flavorText: "“Reaching aggressively across the center aisle to make sure you feel welcome.”",
-            effect: .buffOwnBoard(atk: 1, def: 2)
+            flavorText: "“Lunging across the center aisle to make sure that shy visitor feels radically included.”",
+            effect: .buffOwnBoard(atk: 1, def: 2, draw: 0)
         ),
         CardDefinition(
             id: "mod_pastoral_accompaniment",
@@ -744,7 +820,7 @@ enum CardCatalog {
             artName: "art_bishop",
             abilityTitle: "Meeting People Where They Are",
             rulesText: "Gain 4 Parish Morale and draw 1 card.",
-            flavorText: "“Mostly in the parish parking lot between the 9:00 and 11:00.”",
+            flavorText: "“Mostly in the parish parking lot between the 9:00 AM guitar crowd and the 11:00 AM choir.”",
             effect: .healAndDraw(morale: 4, draw: 1)
         ),
         CardDefinition(
@@ -757,10 +833,23 @@ enum CardCatalog {
             artName: "art_bishop",
             abilityTitle: "Active Participation",
             rulesText: "Destroy target enemy Catholic. Gain 1 Pride.",
-            flavorText: "“Actually, the Council Fathers voted 2,147 to 4 on that one.”",
+            flavorText: "“Actually, the Council Fathers voted 2,147 to 4 on that one—check the footnotes.”",
             effect: .destroyEnemyCatholic(maxDef: nil),
             prideDelta: 1,
             targetRequirement: .enemyCatholic
+        ),
+        CardDefinition(
+            id: "mod_synodal_document",
+            name: "The Synodal Working Document",
+            faction: .modernist,
+            kind: .scandal,
+            subtype: "Synod",
+            cost: 4,
+            artName: "art_listening",
+            abilityTitle: "Instrumentum Laboris",
+            rulesText: "Choose one: Draw 2 cards & gain 3 Morale; OR opponent gains 3 Pride & discards 1 card.",
+            flavorText: "“Sixty pages of bullet points that somehow manage to say both ‘yes’ and ‘let’s listen more.’”",
+            effect: .modalSynod
         ),
         CardDefinition(
             id: "mod_beige_renovation",
@@ -772,12 +861,12 @@ enum CardCatalog {
             artName: "art_modern_church",
             abilityTitle: "Wreckovation Special",
             rulesText: "Deal 2 damage to all enemy Catholics and gain 3 Parish Morale.",
-            flavorText: "“Painted over the frescoes in soothing ‘Suburban Oat’ matte latex.”",
-            effect: .boardWipeEnemy(2)
+            flavorText: "“Painted over the 1912 frescoes in soothing ‘Suburban Oat’ matte latex.”",
+            effect: .boardWipeEnemy(damage: 2, heal: 3)
         ),
     ]
 
-    // MARK: - Neutral Cards (12)
+    // MARK: - Neutral Cards (14)
     static let neutralCards: [CardDefinition] = [
         CardDefinition(
             id: "neu_internet_theologian",
@@ -791,7 +880,7 @@ enum CardCatalog {
             artName: "art_theologian",
             abilityTitle: "“Actually, Trent Says...”",
             rulesText: "When played, draw 1 card and gain 1 Pride.",
-            flavorText: "“He has never attended a Byzantine liturgy, but he has strong opinions about one.”",
+            flavorText: "“Has never once attended a Byzantine liturgy, yet wrote a 12-tweet thread ranking all of them.”",
             effect: .draw(1),
             prideDelta: 1
         ),
@@ -804,7 +893,7 @@ enum CardCatalog {
             cost: 0,
             artName: "art_gothic_chapel",
             rulesText: "Tap: Add 1 Grace. When played, gain 1 Parish Morale.",
-            flavorText: "“The one building both sides secretly love photographing.”",
+            flavorText: "“The one church building both factions secretly agree looks incredible on Instagram.”",
             effect: .healMorale(1)
         ),
         CardDefinition(
@@ -817,7 +906,7 @@ enum CardCatalog {
             artName: "art_priest",
             abilityTitle: "Beating the Traffic",
             rulesText: "Target friendly Catholic gets +2/+1 and Zeal until end of turn.",
-            flavorText: "“Left right after Communion and still got trapped behind a minivan.”",
+            flavorText: "“Sprinted out during the recessional hymn and still got boxed in by a Honda Odyssey.”",
             effect: .buffTargetOwn(atk: 2, def: 1, zeal: true),
             targetRequirement: .ownCatholic
         ),
@@ -831,7 +920,7 @@ enum CardCatalog {
             artName: "art_gothic_chapel",
             abilityTitle: "Humility Reset",
             rulesText: "Reduce your Pride by 4 and gain 2 Parish Morale.",
-            flavorText: "“The fastest cure for a 9-Pride liturgical meltdown.”",
+            flavorText: "“The fastest cure for a 9-Pride internet argument meltdown.”",
             effect: .reducePrideAndHeal(pride: 4, heal: 2)
         ),
         CardDefinition(
@@ -843,9 +932,9 @@ enum CardCatalog {
             cost: 2,
             artName: "art_apparition",
             abilityTitle: "Peace in the Pew",
-            rulesText: "Reduce your Pride by 3 and draw 1 card.",
-            flavorText: "“Turns out neither side can argue on the internet while kneeling in silence.”",
-            effect: .reducePrideAndDraw(pride: 3, draw: 1)
+            rulesText: "Untap all your Catholics, reduce your Pride by 3, and draw 1 card.",
+            flavorText: "“Turns out neither side can argue on Reddit while kneeling quietly in the chapel.”",
+            effect: .untapOwnAndReducePride(pride: 3, draw: 1)
         ),
         CardDefinition(
             id: "neu_byzantine",
@@ -860,7 +949,23 @@ enum CardCatalog {
             keywords: [.steadfast],
             abilityTitle: "Sipping Tea in the East",
             rulesText: "Steadfast. Calmly outlasts Western liturgical drama.",
-            flavorText: "“Watching Latin-rite Twitter fight while enjoying a three-hour Divine Liturgy.”"
+            flavorText: "“Watching Latin-rite Twitter implode while calmly enjoying a three-hour Divine Liturgy.”"
+        ),
+        CardDefinition(
+            id: "neu_chesterton_convert",
+            name: "The Chesterton-Quoting Convert",
+            faction: .neutral,
+            kind: .catholic,
+            subtype: "Apologist",
+            cost: 3,
+            attack: 2,
+            defense: 3,
+            artName: "art_chapel_dad",
+            keywords: [.charismatic],
+            abilityTitle: "Jolly Paradox",
+            rulesText: "Charismatic. When played, reduce your Pride by 2 and draw 1 card.",
+            flavorText: "“Entered the Church six months ago, bought a tweed cape, and defuses both factions with a chuckle.”",
+            effect: .reducePrideAndDraw(pride: 2, draw: 1)
         ),
         CardDefinition(
             id: "neu_exhausted_priest",
@@ -875,7 +980,7 @@ enum CardCatalog {
             keywords: [.defender, .charismatic],
             abilityTitle: "347 Unread Parish Emails",
             rulesText: "Defender, Charismatic. Holds the parish together single-handedly.",
-            flavorText: "“Just wants both sides to stop emailing him at 2:14 AM.”"
+            flavorText: "“Just begging both factions to stop emailing him 2,000-word manifestos at 2:14 AM.”"
         ),
         CardDefinition(
             id: "neu_reddit_mod",
@@ -888,10 +993,23 @@ enum CardCatalog {
             defense: 4,
             artName: "art_priest",
             abilityTitle: "Thread Locked",
-            rulesText: "When played, destroy target enemy Catholic with 4 or more Attack.",
-            flavorText: "“Locking this thread. Please remember charity and the sidebar rules.”",
+            rulesText: "When played, destroy up to one enemy Catholic with 4 or more Attack.",
+            flavorText: "“Locking this thread. Please remember charity, Rule 3, and the pinned megathread.”",
             effect: .destroyHighAtkEnemy(minAtk: 4),
             targetRequirement: .enemyCatholic
+        ),
+        CardDefinition(
+            id: "neu_mortal_sin_post",
+            name: "“Is This a Mortal Sin?” Post",
+            faction: .neutral,
+            kind: .scandal,
+            subtype: "Reddit Thread",
+            cost: 2,
+            artName: "art_theologian",
+            abilityTitle: "42 Replies in 6 Minutes",
+            rulesText: "Opponent gains 3 Pride and you draw 1 card.",
+            flavorText: "“Posted at 1:47 AM on r/Catholicism. Forty-two replies in six minutes, none of them agreeing.”",
+            effect: .giveOpponentPride(pride: 3, draw: 1)
         ),
         CardDefinition(
             id: "neu_examen",
@@ -918,7 +1036,7 @@ enum CardCatalog {
             artName: "art_listening",
             abilityTitle: "Just Here for the Catechism",
             rulesText: "When played, gain 1 Parish Morale.",
-            flavorText: "“Trying to explain to a new convert why two grown men are arguing about lace.”",
+            flavorText: "“Trying to explain to a brand-new convert why two grown men are arguing about altar lace.”",
             effect: .healMorale(1)
         ),
         CardDefinition(
@@ -930,11 +1048,10 @@ enum CardCatalog {
             cost: 4,
             artName: "art_priest",
             abilityTitle: "Effective Immediately",
-            rulesText: "Deal 3 damage to target enemy Catholic. Gain 1 Pride.",
-            flavorText: "“Written in passive voice so vague that both factions claim victory.”",
-            effect: .damageEnemyCatholic(3),
-            prideDelta: 1,
-            targetRequirement: .enemyCatholic
+            rulesText: "Tap all enemy Catholics and deal 1 damage to each. Gain 1 Pride.",
+            flavorText: "“Written in passive voice so vague that both factions instantly claim total victory.”",
+            effect: .tapAllAndDamageEnemy(1),
+            prideDelta: 1
         ),
         CardDefinition(
             id: "neu_summa",
@@ -946,7 +1063,7 @@ enum CardCatalog {
             artName: "art_theologian",
             abilityTitle: "On the Contrary...",
             rulesText: "Equip to one Catholic: they gain +2/+2 and Steadfast.",
-            flavorText: "“Quoted fiercely by both sides; read cover-to-cover by neither.”",
+            flavorText: "“Quoted fiercely by both factions; actually read cover-to-cover by neither.”",
             devotionAtk: 2,
             devotionDef: 2,
             devotionKeyword: .steadfast,
@@ -962,21 +1079,22 @@ enum CardCatalog {
             ("neu_cathedral", 1),
             ("trad_altar_boy", 2),
             ("trad_mantilla_matriarch", 2),
+            ("trad_marble_avatar", 1),
             ("trad_ribbon_wrangler", 2),
             ("neu_internet_theologian", 2),
             ("trad_tweed_layman", 2),
-            ("trad_sourdough_tradwife", 2),
+            ("trad_sourdough_tradwife", 1),
             ("trad_chant_gatekeeper", 1),
             ("trad_sspx_dad", 2),
             ("trad_youtube_apologist", 1),
-            ("trad_sacristan", 1),
+            ("trad_holy_week_purist", 1),
             ("trad_sedevacantist", 1),
             ("trad_fifteen_scapulars", 1),
             ("trad_thurible", 1),
             ("trad_biretta", 1),
             ("trad_sc_footnote", 1),
             ("trad_ad_orientem", 1),
-            ("trad_comment_censure", 1),
+            ("trad_livestream_breakdown", 1),
             ("trad_marian_apparition", 1),
             ("neu_confessional", 1),
         ]
@@ -991,7 +1109,8 @@ enum CardCatalog {
             ("mod_tambourine_grandma", 2),
             ("mod_guitar_cantor", 2),
             ("mod_emhc", 2),
-            ("neu_internet_theologian", 2),
+            ("neu_internet_theologian", 1),
+            ("neu_reddit_mod", 1),
             ("mod_sign_of_peace", 2),
             ("mod_synod_facilitator", 2),
             ("mod_beige_architect", 1),
@@ -1000,13 +1119,13 @@ enum CardCatalog {
             ("mod_dare_we_hope", 1),
             ("mod_spirit_v2", 1),
             ("mod_felt_banner", 1),
-            ("mod_acoustic_guitar", 1),
+            ("mod_studio_lighting", 1),
             ("mod_parish_committee", 1),
             ("mod_holding_hands", 1),
             ("mod_gather_us_in", 1),
-            ("mod_v2_counterstrike", 1),
-            ("neu_byzantine", 1),
-            ("neu_confessional", 1),
+            ("mod_synodal_document", 1),
+            ("neu_mortal_sin_post", 1),
+            ("neu_adoration", 1),
         ]
         return expand(recipe)
     }

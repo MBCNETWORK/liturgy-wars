@@ -5,6 +5,7 @@ enum PendingAction: Equatable {
     case none
     case selectTarget(cardInstanceID: UUID, card: CardDefinition)
     case modalApparition(cardInstanceID: UUID, card: CardDefinition)
+    case modalSynod(cardInstanceID: UUID, card: CardDefinition)
 }
 
 @MainActor
@@ -26,6 +27,8 @@ final class GameEngine: ObservableObject {
     @Published var winnerIndex: Int? = nil
     @Published var showPassCurtain: Bool = false
     @Published var isAIThinking: Bool = false
+
+    private var lastCustomDeck: [CardDefinition]? = nil
 
     var activePlayer: PlayerState {
         players[activePlayerIndex]
@@ -56,6 +59,7 @@ final class GameEngine: ObservableObject {
         customDeck: [CardDefinition]? = nil
     ) {
         self.mode = mode
+        self.lastCustomDeck = customDeck
         let deck1Defs = customDeck ?? (player1Faction == .traditionalist ? CardCatalog.starterTraditionalistDeck() : CardCatalog.starterModernistDeck())
         let deck2Defs = player2Faction == .traditionalist ? CardCatalog.starterTraditionalistDeck() : CardCatalog.starterModernistDeck()
 
@@ -82,17 +86,27 @@ final class GameEngine: ObservableObject {
         winnerIndex = nil
         isAIThinking = false
         showPassCurtain = false
-        battleLog = ["The Liturgical Debate begins! Both parishes start at 20 Morale."]
+        battleLog = [openingQuip(p1Faction: player1Faction, p2Faction: player2Faction)]
 
         for _ in 0..<7 {
             drawCard(for: 0, silent: true)
             drawCard(for: 1, silent: true)
         }
-        // Guarantee at least 2 sanctuaries in opening hand so no player gets stuck Turn 1
+        // Guarantee at least 2 sanctuaries in opening hand so no player gets mana-screwed Turn 1
         ensureOpeningSanctuaries(for: 0)
         ensureOpeningSanctuaries(for: 1)
 
-        announce("Turn 1 — \(players[0].name)’s Main Phase")
+        announce("Turn 1 — \(players[0].name)’s Main Phase. Play a Sanctuary to start!")
+    }
+
+    func rematch() {
+        guard players.count == 2 else { return }
+        startNewGame(
+            player1Faction: players[0].faction,
+            player2Faction: players[1].faction,
+            mode: mode,
+            customDeck: lastCustomDeck
+        )
     }
 
     private func ensureOpeningSanctuaries(for idx: Int) {
@@ -113,7 +127,7 @@ final class GameEngine: ObservableObject {
 
     func log(_ message: String) {
         battleLog.insert(message, at: 0)
-        if battleLog.count > 60 { battleLog.removeLast() }
+        if battleLog.count > 70 { battleLog.removeLast() }
     }
 
     func announce(_ message: String) {
@@ -125,7 +139,7 @@ final class GameEngine: ObservableObject {
         guard players.indices.contains(playerIndex), winnerIndex == nil else { return }
         if players[playerIndex].library.isEmpty {
             winnerIndex = playerIndex == 0 ? 1 : 0
-            announce("\(players[playerIndex].name) ran out of arguments! \(players[winnerIndex!].name) wins!")
+            announce("\(players[playerIndex].name) ran out of footnotes! \(players[winnerIndex!].name) wins!")
             return
         }
         let card = players[playerIndex].library.removeFirst()
@@ -134,7 +148,7 @@ final class GameEngine: ObservableObject {
             if !silent { log("\(players[playerIndex].name) drew a card.") }
         } else {
             players[playerIndex].graveyard.append(card.definition)
-            if !silent { log("\(players[playerIndex].name)’s hand is full; milled \(card.definition.name).") }
+            if !silent { log("\(players[playerIndex].name)’s hand is full; \(card.definition.name) was tabled to the archive.") }
         }
     }
 
@@ -147,20 +161,18 @@ final class GameEngine: ObservableObject {
             return !players[playerIndex].playedSanctuaryThisTurn
         }
         guard players[playerIndex].availableGrace >= def.cost else { return false }
+        // Catholics with ETB targeting (e.g. r/Catholicism Moderator, Inclusive-Language Editor)
+        // can always be summoned even if no valid ETB target is on the board.
+        if def.kind == .catholic {
+            return true
+        }
         switch def.targetRequirement {
         case .none:
             return true
         case .ownCatholic:
             return !players[playerIndex].battlefield.isEmpty
         case .enemyCatholic:
-            let enemyIdx = playerIndex == 0 ? 1 : 0
-            if case .destroyEnemyCatholic(let maxDef) = def.effect, let maxDef {
-                return players[enemyIdx].battlefield.contains { $0.effectiveDef <= maxDef }
-            }
-            if case .destroyHighAtkEnemy(let minAtk) = def.effect {
-                return players[enemyIdx].battlefield.contains { $0.effectiveAtk >= minAtk }
-            }
-            return !players[enemyIdx].battlefield.isEmpty
+            return !validTargetIDs(for: def, caster: playerIndex).isEmpty
         case .anyCatholic:
             return !players[0].battlefield.isEmpty || !players[1].battlefield.isEmpty
         }
@@ -175,14 +187,21 @@ final class GameEngine: ObservableObject {
             return
         }
 
+        if def.effect == .modalSynod {
+            pendingAction = .modalSynod(cardInstanceID: instance.id, card: def)
+            return
+        }
+
         if def.targetRequirement != .none {
-            // Auto-resolve if only 1 valid target exists
             let validTargets = validTargetIDs(for: def, caster: playerIndex)
-            if validTargets.count == 1, let onlyID = validTargets.first {
+            if validTargets.isEmpty {
+                // Optional ETB on a Catholic creature: summon without target
+                playCard(instanceID: instance.id, by: playerIndex, targetID: nil)
+            } else if validTargets.count == 1, let onlyID = validTargets.first {
                 playCard(instanceID: instance.id, by: playerIndex, targetID: onlyID)
             } else {
                 pendingAction = .selectTarget(cardInstanceID: instance.id, card: def)
-                statusBanner = "Tap a target Catholic for \(def.name)"
+                statusBanner = "Tap a highlighted Catholic to target with \(def.name)"
             }
             return
         }
@@ -219,10 +238,30 @@ final class GameEngine: ObservableObject {
         if option == 0 {
             dealMoraleDamage(3, to: enemy, source: def.name)
             addPride(3, to: caster)
-            announce("\(players[caster].name) played \(def.name): 3 damage & +3 Pride!")
+            announce("\(players[caster].name) livestreamed \(def.name): 3 damage & +3 Pride!")
         } else {
             discardRandom(2, from: enemy)
-            announce("\(players[caster].name) played \(def.name): \(players[enemy].name) discards 2!")
+            announce("\(players[caster].name) sparked an investigation: \(players[enemy].name) discards 2!")
+        }
+        checkWin()
+    }
+
+    func resolveSynodChoice(option: Int) {
+        guard case .modalSynod(let instanceID, let def) = pendingAction else { return }
+        pendingAction = .none
+        let caster = activePlayerIndex
+        let enemy = defendingPlayerIndex
+        guard spendGrace(def.cost, for: caster), removeCardFromHand(instanceID, for: caster) else { return }
+        players[caster].graveyard.append(def)
+        if option == 0 {
+            players[caster].morale += 3
+            drawCard(for: caster)
+            drawCard(for: caster)
+            announce("\(players[caster].name) ratified \(def.name): +3 Morale & drew 2!")
+        } else {
+            addPride(3, to: enemy)
+            discardRandom(1, from: enemy)
+            announce("\(players[caster].name) circulated \(def.name): \(players[enemy].name) +3 Pride & discards 1!")
         }
         checkWin()
     }
@@ -252,7 +291,7 @@ final class GameEngine: ObservableObject {
             var perm = Permanent(card: def)
             perm.summoningSick = false
             players[caster].sanctuaries.append(perm)
-            log("\(players[caster].name) established \(def.name) (\(players[caster].totalGrace) Grace).")
+            announce(sanctuaryBanter(def, playerName: players[caster].name, totalGrace: players[caster].totalGrace))
             applyEffect(def.effect, caster: caster, targetID: nil, sourceName: def.name)
             return true
         }
@@ -264,22 +303,26 @@ final class GameEngine: ObservableObject {
         case .catholic:
             var perm = Permanent(card: def)
             if def.id == "trad_sspx_dad" && players[caster].sanctuaries.contains(where: { $0.card.subtype == "Latin Sanctuary" }) {
-                perm.bonusAtk += 2
+                perm.bonusAtk += 1
+                perm.bonusDef += 1
             }
             players[caster].battlefield.append(perm)
-            announce("\(players[caster].name) summoned \(def.name) (\(perm.effectiveAtk)/\(perm.effectiveDef)).")
+            let quip = cardBanter(def, casterName: players[caster].name, stats: "\(perm.effectiveAtk)/\(perm.effectiveDef)")
+            announce(quip)
             applyEffect(def.effect, caster: caster, targetID: targetID, sourceName: def.name)
             if def.prideDelta != 0 { addPride(def.prideDelta, to: caster) }
 
         case .devotion:
             if let tid = targetID, let idx = players[caster].battlefield.firstIndex(where: { $0.id == tid }) {
-                let hadTwo = players[caster].totalDevotionsControlled >= 2
                 players[caster].battlefield[idx].attachedDevotions.append(def)
-                announce("\(players[caster].name) equipped \(def.name) onto \(players[caster].battlefield[idx].card.name).")
-                if def.id == "trad_fifteen_scapulars" && hadTwo {
-                    drawCard(for: caster)
-                    addPride(2, to: caster)
-                    log("Expansion Pack triggered: Drew 1 card & +2 Pride!")
+                let targetName = players[caster].battlefield[idx].card.name
+                announce("\(players[caster].name) equipped \(def.name) onto \(targetName)!")
+                if def.id == "trad_fifteen_scapulars" {
+                    if players[caster].totalDevotionsControlled >= 2 {
+                        drawCard(for: caster)
+                        addPride(2, to: caster)
+                        log("Expansion Pack triggered (2+ Devotions): Drew 1 card & +2 Pride!")
+                    }
                 } else if def.prideDelta != 0 {
                     addPride(def.prideDelta, to: caster)
                 }
@@ -289,7 +332,8 @@ final class GameEngine: ObservableObject {
 
         case .argument, .decree, .scandal:
             players[caster].graveyard.append(def)
-            announce("\(players[caster].name) cast \(def.name)!")
+            let quip = cardBanter(def, casterName: players[caster].name, stats: nil)
+            announce(quip)
             applyEffect(def.effect, caster: caster, targetID: targetID, sourceName: def.name)
             if def.prideDelta != 0 { addPride(def.prideDelta, to: caster) }
 
@@ -341,40 +385,43 @@ final class GameEngine: ObservableObject {
             if let tid = targetID, let idx = players[enemy].battlefield.firstIndex(where: { $0.id == tid }) {
                 let removed = players[enemy].battlefield.remove(at: idx)
                 players[enemy].graveyard.append(removed.card)
-                log("\(removed.card.name) was sent to the parking lot!")
+                for dev in removed.attachedDevotions { players[enemy].graveyard.append(dev) }
+                log("\(removed.card.name) was sent straight to the parish parking lot!")
             }
         case .destroyHighAtkEnemy:
             if let tid = targetID, let idx = players[enemy].battlefield.firstIndex(where: { $0.id == tid }) {
                 let removed = players[enemy].battlefield.remove(at: idx)
                 players[enemy].graveyard.append(removed.card)
-                log("Thread locked! \(removed.card.name) was removed.")
+                for dev in removed.attachedDevotions { players[enemy].graveyard.append(dev) }
+                log("Thread locked! \(removed.card.name) was removed for violating Rule 3.")
+            } else {
+                log("No 4+ ATK hot takes on board—Moderator quietly lurks in the comments.")
             }
-        case .buffOwnBoard(let a, let d):
+        case .buffOwnBoard(let a, let d, let draw):
             for i in players[caster].battlefield.indices {
                 players[caster].battlefield[i].tempAtk += a
                 players[caster].battlefield[i].tempDef += d
             }
-            if sourceName == "Ad Orientem Reorientation" { drawCard(for: caster) }
-            log("\(players[caster].name)’s Catholics gained +\(a)/+\(d) until end of turn.")
+            for _ in 0..<draw { drawCard(for: caster) }
+            log("\(players[caster].name)’s Catholics gained +\(a)/+\(d) until end of turn\(draw > 0 ? " and drew \(draw)" : "").")
         case .debuffEnemyBoard(let a):
             for i in players[enemy].battlefield.indices {
                 players[enemy].battlefield[i].tempAtk -= a
             }
-            log("Enemy Catholics get -\(a) ATK this turn.")
+            log("Enemy Catholics get -\(a) ATK until end of turn.")
         case .debuffTargetEnemy(let a):
             if let tid = targetID, let idx = players[enemy].battlefield.firstIndex(where: { $0.id == tid }) {
                 players[enemy].battlefield[idx].tempAtk -= a
-                log("\(players[enemy].battlefield[idx].card.name) gets -\(a) ATK this turn.")
+                log("\(players[enemy].battlefield[idx].card.name) gets -\(a) ATK until end of turn.")
             }
         case .buffTargetOwn(let a, let d, let zeal):
             if let tid = targetID, let idx = players[caster].battlefield.firstIndex(where: { $0.id == tid }) {
                 players[caster].battlefield[idx].tempAtk += a
                 players[caster].battlefield[idx].tempDef += d
                 if zeal {
-                    players[caster].battlefield[idx].summoningSick = false
-                    players[caster].battlefield[idx].extraKeywords.append(.zeal)
+                    players[caster].battlefield[idx].tempKeywords.insert(.zeal)
                 }
-                log("\(players[caster].battlefield[idx].card.name) gets +\(a)/+\(d)!")
+                log("\(players[caster].battlefield[idx].card.name) gets +\(a)/+\(d)\(zeal ? " and Zeal" : "") until end of turn!")
             }
         case .summonTokens(let count, let name, let atk, let def, let faction, let art):
             for _ in 0..<count {
@@ -389,28 +436,45 @@ final class GameEngine: ObservableObject {
                     defense: def,
                     artName: art,
                     rulesText: "Summoned Catholic token.",
-                    flavorText: "“Here for the potluck and the debate.”"
+                    flavorText: "“Just showed up for coffee & donuts and got drafted into the liturgy debate.”"
                 )
                 players[caster].battlefield.append(Permanent(card: tokenDef))
             }
             log("\(players[caster].name) summoned \(count)× \(name) (\(atk)/\(def)).")
         case .adjustPride(let delta):
             addPride(delta, to: caster)
+        case .giveOpponentPride(let pride, let draw):
+            addPride(pride, to: enemy)
+            for _ in 0..<draw { drawCard(for: caster) }
+            log("\(players[enemy].name) took the bait (+\(pride) Pride)\(draw > 0 ? "; \(players[caster].name) drew \(draw)" : "").")
         case .opponentDiscard(let n):
             discardRandom(n, from: enemy)
-        case .boardWipeEnemy(let dmg):
+        case .boardWipeEnemy(let dmg, let heal):
             for i in players[enemy].battlefield.indices {
                 players[enemy].battlefield[i].damageTaken += dmg
             }
-            if sourceName == "Beige Carpet Renovation" { players[caster].morale += 3 }
-            log("\(sourceName) dealt \(dmg) damage to all enemy Catholics!")
+            if heal > 0 { players[caster].morale += heal }
+            log("\(sourceName) dealt \(dmg) damage to all enemy Catholics\(heal > 0 ? " and healed +\(heal) Morale" : "")!")
         case .tapAndDamageEnemy(let dmg):
             if let tid = targetID, let idx = players[enemy].battlefield.firstIndex(where: { $0.id == tid }) {
                 players[enemy].battlefield[idx].isTapped = true
                 players[enemy].battlefield[idx].damageTaken += dmg
-                log("\(players[enemy].battlefield[idx].card.name) was tapped by committee and took \(dmg) damage.")
+                log("\(players[enemy].battlefield[idx].card.name) was tabled by subcommittee (tapped, \(dmg) dmg).")
             }
-        case .modalApparition:
+        case .tapAllAndDamageEnemy(let dmg):
+            for i in players[enemy].battlefield.indices {
+                players[enemy].battlefield[i].isTapped = true
+                players[enemy].battlefield[i].damageTaken += dmg
+            }
+            log("\(sourceName) tapped all enemy Catholics and dealt \(dmg) damage to each!")
+        case .untapOwnAndReducePride(let pride, let draw):
+            for i in players[caster].battlefield.indices {
+                players[caster].battlefield[i].isTapped = false
+            }
+            players[caster].pride = max(0, players[caster].pride - pride)
+            for _ in 0..<draw { drawCard(for: caster) }
+            log("\(players[caster].name) untapped all Catholics, shed \(pride) Pride, and drew \(draw).")
+        case .modalApparition, .modalSynod:
             break
         case .healAndDraw(let morale, let draw):
             players[caster].morale += morale
@@ -444,7 +508,13 @@ final class GameEngine: ObservableObject {
             players[playerIndex].pride = 0
             players[playerIndex].morale -= 3
             discardRandom(1, from: playerIndex)
-            announce("HUMILITY CHECK! \(players[playerIndex].name) hit 10 Pride: -3 Morale & discarded 1!")
+            let roasts = [
+                "HUMILITY CHECK! \(players[playerIndex].name) wrote a 900-word reply to a stranger on Reddit: -3 Morale & discard 1!",
+                "HUMILITY CHECK! \(players[playerIndex].name)’s pastor reminded them they aren’t the Pope: -3 Morale & discard 1!",
+                "HUMILITY CHECK! \(players[playerIndex].name) got ratio’d in the parish Facebook group: -3 Morale & discard 1!",
+                "HUMILITY CHECK! \(players[playerIndex].name) forgot to pray and only argued rubrics: -3 Morale & discard 1!",
+            ]
+            announce(roasts.randomElement() ?? "HUMILITY CHECK! -3 Morale & discard 1!")
             checkWin()
         }
     }
@@ -471,7 +541,7 @@ final class GameEngine: ObservableObject {
             for d in dead {
                 players[pIdx].graveyard.append(d.card)
                 for dev in d.attachedDevotions { players[pIdx].graveyard.append(dev) }
-                log("\(d.card.name) retired from the debate.")
+                log("\(d.card.name) retired to the coffee & donuts hall.")
             }
             players[pIdx].battlefield.removeAll { $0.remainingDef <= 0 }
         }
@@ -480,13 +550,33 @@ final class GameEngine: ObservableObject {
     private func checkWin() {
         if players[0].morale <= 0 && players[1].morale <= 0 {
             winnerIndex = activePlayerIndex
-            announce("Mutual schism! \(players[activePlayerIndex].name) claims victory!")
+            announce("Mutual parish meltdown! \(players[activePlayerIndex].name) claims the parking lot!")
         } else if players[1].morale <= 0 {
             winnerIndex = 0
             announce("\(players[0].name) wins the Liturgy War!")
         } else if players[0].morale <= 0 {
             winnerIndex = 1
             announce("\(players[1].name) wins the Liturgy War!")
+        }
+    }
+
+    func victoryHeadline(for winnerIndex: Int) -> String {
+        guard players.indices.contains(winnerIndex) else { return "The parish debate is settled!" }
+        let faction = players[winnerIndex].faction
+        if faction == .traditionalist {
+            let lines = [
+                "The felt banners are in the dumpster and the choir is warming up the Kyriale.",
+                "The 1924 marble altar rail has been rescued from the basement and reinstalled.",
+                "Six beeswax candles lit, zero microphones plugged in, total Latin victory.",
+            ]
+            return lines[turnNumber % lines.count]
+        } else {
+            let lines = [
+                "The acoustic guitar is plugged in, the chairs are in a circle, and Susan has the mic.",
+                "A 47-page listening-session summary has been ratified by unanimous committee consensus.",
+                "All five verses of ‘Gather Us In’ echoed across the parish gym in glorious triumph.",
+            ]
+            return lines[turnNumber % lines.count]
         }
     }
 
@@ -501,7 +591,7 @@ final class GameEngine: ObservableObject {
             if hasAttackers {
                 phase = .declareAttackers
                 selectedAttackers = []
-                statusBanner = "Tap ready Catholics to attack, then tap Attack!"
+                statusBanner = "Tap ready Catholics to attack (or tap All), then tap Attack!"
             } else {
                 endTurn()
             }
@@ -521,10 +611,10 @@ final class GameEngine: ObservableObject {
             }
             let defenderCanBlock = players[defendingPlayerIndex].battlefield.contains { $0.canBlock }
             if !defenderCanBlock {
-                resolveCombatDamage()
+                resolveCombatDamage(cameFromBlockers: false)
             } else if mode == .vsAI && defendingPlayerIndex == 1 {
                 assignAIBlockers()
-                resolveCombatDamage()
+                resolveCombatDamage(cameFromBlockers: false)
             } else {
                 phase = .declareBlockers
                 blockerAssignments = [:]
@@ -536,7 +626,7 @@ final class GameEngine: ObservableObject {
             }
 
         case .declareBlockers:
-            resolveCombatDamage()
+            resolveCombatDamage(cameFromBlockers: true)
 
         case .main2:
             endTurn()
@@ -553,10 +643,19 @@ final class GameEngine: ObservableObject {
         }
     }
 
+    func toggleAllAttackers() {
+        guard phase == .declareAttackers else { return }
+        let readyIDs = Set(players[activePlayerIndex].battlefield.filter { $0.canAttack }.map(\.id))
+        if selectedAttackers == readyIDs {
+            selectedAttackers.removeAll()
+        } else {
+            selectedAttackers = readyIDs
+        }
+    }
+
     func tapBlockerCandidate(_ blockerID: UUID) {
         guard phase == .declareBlockers else { return }
         guard let perm = players[defendingPlayerIndex].battlefield.first(where: { $0.id == blockerID }), perm.canBlock else { return }
-        // If already blocking someone, unassign it
         if let existingAttacker = blockerAssignments.first(where: { $0.value == blockerID })?.key {
             blockerAssignments.removeValue(forKey: existingAttacker)
         }
@@ -573,28 +672,54 @@ final class GameEngine: ObservableObject {
         }
     }
 
+    /// Deterministic 1-based combat pair badge for paired attackers and blockers
+    func combatPairNumber(for permanentID: UUID) -> Int? {
+        guard !blockerAssignments.isEmpty, players.indices.contains(activePlayerIndex) else { return nil }
+        let orderedPairedAttackers = players[activePlayerIndex].battlefield
+            .map(\.id)
+            .filter { blockerAssignments[$0] != nil }
+        for (idx, atkID) in orderedPairedAttackers.enumerated() {
+            if atkID == permanentID || blockerAssignments[atkID] == permanentID {
+                return idx + 1
+            }
+        }
+        return nil
+    }
+
     private func assignAIBlockers() {
         blockerAssignments = [:]
         var availableBlockers = players[1].battlefield.filter { $0.canBlock }.sorted { $0.effectiveDef > $1.effectiveDef }
         let attackers = players[0].battlefield.filter { selectedAttackers.contains($0.id) }.sorted { $0.effectiveAtk > $1.effectiveAtk }
+        let totalIncoming = attackers.reduce(0) { $0 + $1.effectiveAtk }
+        var remainingDamage = totalIncoming
 
         for atk in attackers {
             guard !availableBlockers.isEmpty else { break }
-            // Prefer a blocker that survives or trades evenly, or always block if lethal
-            let lethalThreat = atk.effectiveAtk >= players[1].morale
-            if let goodIdx = availableBlockers.firstIndex(where: { $0.effectiveDef > atk.effectiveAtk || ($0.effectiveAtk >= atk.remainingDef && $0.card.cost <= atk.card.cost) }) {
+            let mustBlock = remainingDamage >= players[1].morale || atk.effectiveAtk >= 4
+            if let goodIdx = availableBlockers.firstIndex(where: { blk in
+                let blkFirst = blk.allKeywords.contains(.scrupulous) && !atk.allKeywords.contains(.scrupulous)
+                let blkKillsFirst = blkFirst && blk.effectiveAtk >= atk.remainingDef
+                let blkSurvives = blk.remainingDef > atk.effectiveAtk
+                let goodTrade = blk.effectiveAtk >= atk.remainingDef && blk.card.cost <= atk.card.cost
+                return blkKillsFirst || blkSurvives || goodTrade
+            }) {
                 let blocker = availableBlockers.remove(at: goodIdx)
                 blockerAssignments[atk.id] = blocker.id
-            } else if lethalThreat {
-                let blocker = availableBlockers.removeFirst()
+                remainingDamage -= atk.effectiveAtk
+            } else if mustBlock {
+                // Chump-block with lowest-value blocker to survive
+                let chumpIdx = availableBlockers.indices.min(by: { availableBlockers[$0].card.cost < availableBlockers[$1].card.cost }) ?? 0
+                let blocker = availableBlockers.remove(at: chumpIdx)
                 blockerAssignments[atk.id] = blocker.id
+                remainingDamage -= atk.effectiveAtk
             }
         }
     }
 
-    func resolveCombatDamage() {
+    func resolveCombatDamage(cameFromBlockers: Bool = false) {
         let atkIdx = activePlayerIndex
         let defIdx = defendingPlayerIndex
+        var totalMoraleDealt = 0
 
         for attackerID in selectedAttackers {
             guard let aPos = players[atkIdx].battlefield.firstIndex(where: { $0.id == attackerID }) else { continue }
@@ -626,9 +751,10 @@ final class GameEngine: ObservableObject {
                     if attacker.allKeywords.contains(.charismatic) { players[atkIdx].morale += attacker.effectiveAtk }
                     if blocker.allKeywords.contains(.charismatic) { players[defIdx].morale += blocker.effectiveAtk }
                 }
-                log("\(attacker.card.name) clashed with \(blocker.card.name)!")
+                log("\(attacker.card.name) debated \(blocker.card.name) in the vestibule!")
             } else {
                 let dmg = attacker.effectiveAtk
+                totalMoraleDealt += dmg
                 dealMoraleDamage(dmg, to: defIdx, source: attacker.card.name)
                 if attacker.allKeywords.contains(.charismatic) {
                     players[atkIdx].morale += dmg
@@ -645,26 +771,29 @@ final class GameEngine: ObservableObject {
 
         if winnerIndex == nil {
             phase = .main2
+            if mode == .passAndPlay && cameFromBlockers {
+                showPassCurtain = true
+            }
             if mode == .vsAI && activePlayerIndex == 1 {
-                // AI finishes turn automatically after combat
                 Task { @MainActor in
-                    try? await Task.sleep(nanoseconds: 450_000_000)
-                    self.endTurn()
+                    await self.finishAIMain2()
                 }
+            } else if totalMoraleDealt > 0 {
+                statusBanner = "Combat dealt \(totalMoraleDealt) Morale damage! Second Main Phase."
             } else {
-                statusBanner = "Combat resolved. Second Main Phase."
+                statusBanner = "Combat resolved in the narthex. Second Main Phase."
             }
         }
     }
 
     func endTurn() {
         guard winnerIndex == nil else { return }
-        // Clear end-of-turn buffs & heal surviving Catholics
         for pIdx in players.indices {
             for i in players[pIdx].battlefield.indices {
                 players[pIdx].battlefield[i].damageTaken = 0
                 players[pIdx].battlefield[i].tempAtk = 0
                 players[pIdx].battlefield[i].tempDef = 0
+                players[pIdx].battlefield[i].tempKeywords.removeAll()
             }
         }
 
@@ -707,52 +836,39 @@ final class GameEngine: ObservableObject {
         isAIThinking = true
         defer { isAIThinking = false }
 
-        try? await Task.sleep(nanoseconds: 500_000_000)
+        try? await Task.sleep(nanoseconds: 480_000_000)
         guard winnerIndex == nil, activePlayerIndex == 1 else { return }
 
-        // 1. Play a Sanctuary if available
-        if let sanct = players[1].hand.first(where: { $0.definition.kind == .sanctuary }) {
+        // 1. Play a Sanctuary if available (prefer healing sanctuaries first)
+        if let sanct = players[1].hand
+            .filter({ $0.definition.kind == .sanctuary })
+            .sorted(by: { ($0.definition.effect != .none ? 1 : 0) > ($1.definition.effect != .none ? 1 : 0) })
+            .first {
             _ = playCard(instanceID: sanct.id, by: 1, targetID: nil)
-            try? await Task.sleep(nanoseconds: 450_000_000)
+            try? await Task.sleep(nanoseconds: 420_000_000)
         }
 
-        // 2. Play highest-value affordable cards (Catholics, Devotions, Spells)
-        var safety = 0
-        while safety < 6 && winnerIndex == nil && activePlayerIndex == 1 {
-            safety += 1
-            let playable = players[1].hand.filter { $0.definition.kind != .sanctuary && canPlay($0, for: 1) }
-                .sorted { $0.definition.cost > $1.definition.cost }
-            guard let pick = playable.first else { break }
-
-            if pick.definition.effect == .modalApparition {
-                if spendGrace(pick.definition.cost, for: 1), removeCardFromHand(pick.id, for: 1) {
-                    players[1].graveyard.append(pick.definition)
-                    if players[0].hand.count >= 2 && players[1].pride >= 7 {
-                        discardRandom(2, from: 0)
-                        announce("AI played \(pick.definition.name): You discard 2 cards!")
-                    } else {
-                        dealMoraleDamage(3, to: 0, source: pick.definition.name)
-                        addPride(3, to: 1)
-                        announce("AI played \(pick.definition.name): 3 damage & +3 Pride!")
-                    }
-                    checkWin()
-                }
-            } else {
-                let targetID = pickBestAITarget(for: pick.definition)
-                _ = playCard(instanceID: pick.id, by: 1, targetID: targetID)
-            }
-            try? await Task.sleep(nanoseconds: 500_000_000)
-        }
-
+        // 2. Play scored high-value cards during Main 1
+        await playAISmartCards(allowCombatBuffs: true)
         guard winnerIndex == nil, activePlayerIndex == 1 else { return }
 
-        // 3. Declare Attackers
+        // 3. Declare Attackers smartly
         let ready = players[1].battlefield.filter { $0.canAttack }
-        let playerMaxDef = players[0].battlefield.filter { $0.canBlock }.map(\.effectiveAtk).max() ?? 0
+        let playerBlockers = players[0].battlefield.filter { $0.canBlock }
+        let maxEnemyAtk = playerBlockers.map(\.effectiveAtk).max() ?? 0
+        let maxEnemyDef = playerBlockers.map(\.remainingDef).max() ?? 0
+        let totalReadyAtk = ready.reduce(0) { $0 + $1.effectiveAtk }
+        let wideBoard = ready.count > playerBlockers.count
+        let lethalPush = totalReadyAtk >= players[0].morale && playerBlockers.count < ready.count
+
         var chosen: Set<UUID> = []
         for perm in ready {
-            // Attack if unopposed, favorable, or aggressive
-            if players[0].battlefield.filter({ $0.canBlock }).isEmpty || perm.effectiveAtk >= 2 || perm.effectiveDef > playerMaxDef || perm.allKeywords.contains(.steadfast) {
+            let unopposed = playerBlockers.isEmpty
+            let survives = perm.remainingDef > maxEnemyAtk
+            let firstStrikeWins = perm.allKeywords.contains(.scrupulous) && perm.effectiveAtk >= maxEnemyDef
+            let favorableTrade = perm.effectiveAtk >= maxEnemyDef && perm.card.cost <= 2
+            let steadfastSafe = perm.allKeywords.contains(.steadfast) && (perm.remainingDef > maxEnemyAtk || wideBoard)
+            if unopposed || lethalPush || survives || firstStrikeWins || favorableTrade || steadfastSafe || (wideBoard && perm.effectiveAtk >= 2) {
                 chosen.insert(perm.id)
             }
         }
@@ -771,7 +887,7 @@ final class GameEngine: ObservableObject {
         }
 
         announce("AI attacks with \(chosen.count) Catholic\(chosen.count == 1 ? "" : "s")!")
-        try? await Task.sleep(nanoseconds: 500_000_000)
+        try? await Task.sleep(nanoseconds: 480_000_000)
 
         let playerCanBlock = players[0].battlefield.contains { $0.canBlock }
         if playerCanBlock {
@@ -780,7 +896,117 @@ final class GameEngine: ObservableObject {
             selectedBlockerID = nil
             statusBanner = "Tap your Catholic, then an AI Attacker to block—or tap Resolve!"
         } else {
-            resolveCombatDamage()
+            resolveCombatDamage(cameFromBlockers: false)
+        }
+    }
+
+    private func finishAIMain2() async {
+        isAIThinking = true
+        defer { isAIThinking = false }
+        try? await Task.sleep(nanoseconds: 380_000_000)
+        guard winnerIndex == nil, activePlayerIndex == 1, phase == .main2 else { return }
+        await playAISmartCards(allowCombatBuffs: false)
+        guard winnerIndex == nil, activePlayerIndex == 1 else { return }
+        endTurn()
+    }
+
+    private func playAISmartCards(allowCombatBuffs: Bool) async {
+        var safety = 0
+        while safety < 6 && winnerIndex == nil && activePlayerIndex == 1 {
+            safety += 1
+            let candidates = players[1].hand
+                .filter { $0.definition.kind != .sanctuary && canPlay($0, for: 1) }
+                .map { (inst: $0, score: scoreAICard($0.definition, allowCombatBuffs: allowCombatBuffs)) }
+                .filter { $0.score > 0 }
+                .sorted { $0.score > $1.score }
+
+            guard let pick = candidates.first?.inst else { break }
+
+            if pick.definition.effect == .modalApparition {
+                if spendGrace(pick.definition.cost, for: 1), removeCardFromHand(pick.id, for: 1) {
+                    players[1].graveyard.append(pick.definition)
+                    if players[0].hand.count >= 2 && players[1].pride >= 7 {
+                        discardRandom(2, from: 0)
+                        announce("AI sparked \(pick.definition.name): You discard 2 cards!")
+                    } else {
+                        dealMoraleDamage(3, to: 0, source: pick.definition.name)
+                        addPride(3, to: 1)
+                        announce("AI livestreamed \(pick.definition.name): 3 damage & +3 Pride!")
+                    }
+                    checkWin()
+                }
+            } else if pick.definition.effect == .modalSynod {
+                if spendGrace(pick.definition.cost, for: 1), removeCardFromHand(pick.id, for: 1) {
+                    players[1].graveyard.append(pick.definition)
+                    if players[0].pride >= 7 || (players[1].morale >= 14 && players[0].hand.count >= 2) {
+                        addPride(3, to: 0)
+                        discardRandom(1, from: 0)
+                        announce("AI circulated \(pick.definition.name): You gain +3 Pride & discard 1!")
+                    } else {
+                        players[1].morale += 3
+                        drawCard(for: 1)
+                        drawCard(for: 1)
+                        announce("AI ratified \(pick.definition.name): +3 Morale & drew 2!")
+                    }
+                    checkWin()
+                }
+            } else {
+                let targetID = pickBestAITarget(for: pick.definition)
+                _ = playCard(instanceID: pick.id, by: 1, targetID: targetID)
+            }
+            try? await Task.sleep(nanoseconds: 450_000_000)
+        }
+    }
+
+    private func scoreAICard(_ def: CardDefinition, allowCombatBuffs: Bool) -> Int {
+        // Avoid self-triggering a lethal Humility Check unless it wins the game
+        if def.prideDelta > 0 && players[1].pride + def.prideDelta >= 10 && players[1].morale <= 4 {
+            return -10
+        }
+
+        let readyAttackers = players[1].battlefield.filter { $0.canAttack }.count
+        let enemyBoard = players[0].battlefield.count
+
+        switch def.effect {
+        case .buffOwnBoard(_, _, let draw):
+            if !allowCombatBuffs { return draw > 0 ? 15 : 0 }
+            return readyAttackers >= 2 ? 55 + readyAttackers * 10 : (draw > 0 && readyAttackers == 1 ? 30 : 0)
+        case .buffTargetOwn(_, _, let zeal):
+            if !allowCombatBuffs { return 0 }
+            let hasSick = players[1].battlefield.contains { $0.summoningSick && !$0.isTapped }
+            if zeal && hasSick { return 55 }
+            return readyAttackers >= 1 ? 45 : 0
+        case .reducePrideAndHeal(let pride, _):
+            if players[1].pride < 3 && players[1].morale >= 18 { return 0 }
+            return 35 + min(pride, players[1].pride) * 12 + max(0, 16 - players[1].morale) * 4
+        case .untapOwnAndReducePride:
+            let tappedOwn = players[1].battlefield.filter { $0.isTapped }.count
+            if tappedOwn == 0 && players[1].pride < 3 { return 15 }
+            return 45 + tappedOwn * 15 + players[1].pride * 5
+        case .boardWipeEnemy, .tapAllAndDamageEnemy:
+            if enemyBoard == 0 { return 0 }
+            return 45 + enemyBoard * 18
+        case .destroyEnemyCatholic, .destroyHighAtkEnemy, .damageEnemyCatholic, .tapAndDamageEnemy:
+            if def.kind == .catholic {
+                let hasTarget = !validTargetIDs(for: def, caster: 1).isEmpty
+                return 60 + def.cost * 8 + (hasTarget ? 35 : 0)
+            }
+            return enemyBoard > 0 ? 75 + def.cost * 5 : 0
+        case .giveOpponentPride(let pride, _):
+            return 50 + (players[0].pride + pride >= 10 ? 45 : pride * 6)
+        default:
+            break
+        }
+
+        switch def.kind {
+        case .catholic:
+            return 65 + def.cost * 10
+        case .devotion:
+            return players[1].battlefield.isEmpty ? 0 : 48 + def.cost * 6
+        case .argument, .decree, .scandal:
+            return 42 + def.cost * 8
+        case .sanctuary:
+            return 100
         }
     }
 
@@ -788,12 +1014,76 @@ final class GameEngine: ObservableObject {
         switch def.targetRequirement {
         case .none: return nil
         case .ownCatholic:
+            if case .buffTargetOwn(_, _, let zeal) = def.effect, zeal {
+                if let sick = players[1].battlefield.filter({ $0.summoningSick && !$0.isTapped }).max(by: { $0.effectiveAtk < $1.effectiveAtk }) {
+                    return sick.id
+                }
+            }
             return players[1].battlefield.max(by: { $0.effectiveAtk < $1.effectiveAtk })?.id
         case .enemyCatholic:
             let valid = validTargetIDs(for: def, caster: 1)
             return players[0].battlefield.filter { valid.contains($0.id) }.max(by: { $0.effectiveAtk < $1.effectiveAtk })?.id
         case .anyCatholic:
             return players[0].battlefield.max(by: { $0.effectiveAtk < $1.effectiveAtk })?.id
+        }
+    }
+
+    // MARK: - Satirical Banter Engine
+    private func openingQuip(p1Faction: Faction, p2Faction: Faction) -> String {
+        if p1Faction != p2Faction {
+            return "The Liturgical Debate begins! Incense vs. acoustic guitar—both parishes start at 20 Morale."
+        }
+        return "Intra-faction schism! Two \(p1Faction.shortName) parishes start at 20 Morale."
+    }
+
+    private func sanctuaryBanter(_ def: CardDefinition, playerName: String, totalGrace: Int) -> String {
+        switch def.id {
+        case "trad_stone_chapel":
+            return "\(playerName) built a 1962 Stone Chapel (\(totalGrace) Grace). Zero carpet detected."
+        case "trad_smells_bells":
+            return "\(playerName) lit the Oratory of Smells & Bells (\(totalGrace) Grace). Haze advisory!"
+        case "mod_felt_sanctuary":
+            return "\(playerName) hung a Felt-Banner Sanctuary (\(totalGrace) Grace). Glue gun still warm."
+        case "mod_guitar_gym":
+            return "\(playerName) set up folding chairs in the Parish Gym (\(totalGrace) Grace)."
+        case "neu_cathedral":
+            return "\(playerName) claimed the Cathedral Basilica (\(totalGrace) Grace). Both sides approve."
+        default:
+            return "\(playerName) established \(def.name) (\(totalGrace) Grace)."
+        }
+    }
+
+    private func cardBanter(_ def: CardDefinition, casterName: String, stats: String?) -> String {
+        switch def.id {
+        case "trad_sspx_dad":
+            return "\(casterName)’s SSPX Chapel Dad (\(stats ?? "4/3")) just parked his 12-passenger van!"
+        case "mod_susan":
+            return "Susan (\(stats ?? "3/4")): “We’ve done it this way since 1974, sweetheart.”"
+        case "mod_media_bishop":
+            return "Media-Studio Bishop (\(stats ?? "3/4")) adjusts the key light and cites Bob Dylan!"
+        case "trad_youtube_apologist":
+            return "YouTube Apologist (\(stats ?? "3/4")) just went live with a 3-hour breakdown!"
+        case "neu_reddit_mod":
+            return "r/Catholicism Mod (\(stats ?? "2/4")): “Locking this thread. Remember Rule 3.”"
+        case "neu_byzantine":
+            return "Byzantine Observer (\(stats ?? "3/3")) sips tea while Latin-rite Twitter melts down."
+        case "mod_gather_us_in":
+            return "\(casterName) launched ‘Gather Us In’—all five verses, no mercy!"
+        case "trad_livestream_breakdown":
+            return "\(casterName) dropped a 3-Hour Livestream Breakdown with glowing red arrows!"
+        case "neu_mortal_sin_post":
+            return "\(casterName) posted “Is This a Mortal Sin?” at 1:47 AM—42 replies incoming!"
+        case "neu_chancery_memo":
+            return "Chancery Memo issued in passive voice—everybody freeze!"
+        case "mod_beige_renovation":
+            return "Wreckovation! \(casterName) painted the whole sanctuary Suburban Oat Beige!"
+        case "trad_rupture":
+            return "\(casterName) unleashed The Rupture Hermeneutic! Eyebrows furrowed to maximum!"
+        default:
+            if let stats {
+                return "\(casterName) summoned \(def.name) (\(stats))."
+            }
+            return "\(casterName) cast \(def.name)!"
         }
     }
 }
