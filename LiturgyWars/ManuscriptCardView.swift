@@ -78,21 +78,20 @@ struct RowOverflowCue: View {
     var body: some View {
         HStack(spacing: 0) {
             Spacer(minLength: 0)
-            LinearGradient(
-                colors: [Color.black.opacity(0), Color.black.opacity(0.72)],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
-            .frame(width: 22)
-            .overlay(alignment: .trailing) {
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundColor(ManuscriptTheme.goldLight)
-                    .padding(.trailing, 4)
-            }
+            Image(systemName: "chevron.right")
+                .font(.system(size: 12, weight: .black))
+                .foregroundColor(ManuscriptTheme.inkDark)
+                .frame(width: 22, height: 22)
+                .background(
+                    Circle()
+                        .fill(ManuscriptTheme.goldGradient)
+                        .overlay(Circle().stroke(ManuscriptTheme.goldLight, lineWidth: 1))
+                )
+                .shadow(color: .black.opacity(0.45), radius: 3, y: 1)
+                .padding(.trailing, 3)
         }
         .allowsHitTesting(false)
-        .accessibilityHidden(true)
+        .accessibilityLabel("More cards, scroll sideways")
     }
 }
 
