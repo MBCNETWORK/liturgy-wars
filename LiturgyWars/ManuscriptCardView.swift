@@ -51,14 +51,18 @@ struct CardMetrics: Equatable {
         // Size three cards to the screen so an iPhone 12 mini can show a full row.
         let handWidth = floor((width - handInset * 2 - handSpacing * CGFloat(visible - 1)) / CGFloat(visible))
         let boardWidth = floor((width - boardInset * 2 - boardSpacing * CGFloat(visible - 1)) / CGFloat(visible))
-        let handHeight: CGFloat = short ? 198 : (compact ? 210 : 220)
+        let resolvedHandWidth = max(108, handWidth)
+        // Hand paintings are 4:3 and as wide as the card interior, so the strip grows with the art.
+        let handArtHeight = ceil((resolvedHandWidth - 12) * 3.0 / 4.0)
+        let handTextBudget: CGFloat = short ? 158 : (compact ? 168 : 176)
+        let handHeight = handArtHeight + handTextBudget
         let boardHeight: CGFloat = short ? 148 : (compact ? 156 : 164)
         return CardMetrics(
-            handWidth: max(108, handWidth),
+            handWidth: resolvedHandWidth,
             handHeight: handHeight,
             boardWidth: max(104, boardWidth),
             boardHeight: boardHeight,
-            handStripHeight: handHeight + 24,
+            handStripHeight: handHeight + 22,
             titleSize: compact ? 11 : 12.5,
             rulesSize: 11,
             boardTitleSize: compact ? 10.5 : 11.5,
@@ -364,7 +368,7 @@ struct HandCardView: View {
                     background: card.faction.secondaryColor
                 )
                 .frame(maxWidth: .infinity)
-                .frame(height: max(38, metrics.handHeight * 0.22))
+                .aspectRatio(4.0 / 3.0, contentMode: .fit)
 
                 HStack(spacing: 3) {
                     Text(card.kind.rawValue)

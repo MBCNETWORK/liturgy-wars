@@ -84,7 +84,15 @@ struct ContentView: View {
                 engine.players[1].library = Array(repeating: CardInstance(definition: modSanc), count: 29)
                 engine.statusBanner = "Turn 4 — You (RadTrad)'s Turn"
                 screen = .battle
-            } else if args.contains("--shot-compendium") || args.contains("--shot-compendium-sedevacantist") || args.contains("--shot-compendium-gatekeeper") {
+            } else if args.contains("--shot-compendium")
+                        || args.contains("--shot-compendium-sedevacantist")
+                        || args.contains("--shot-compendium-gatekeeper")
+                        || args.contains("--shot-compendium-coffee")
+                        || args.contains("--shot-compendium-synod")
+                        || args.contains("--shot-compendium-inclusive")
+                        || args.contains("--shot-compendium-pastoral")
+                        || args.contains("--shot-compendium-beige")
+                        || args.contains("--shot-compendium-gym") {
                 screen = .compendium
             } else if args.contains("--shot-rules") {
                 screen = .rules
@@ -397,33 +405,48 @@ struct BattlefieldView: View {
 
                 // Player Hand
                 let handOverflows = viewer.hand.count > metrics.visibleCardCount
-                ScrollView(.horizontal, showsIndicators: handOverflows) {
-                    HStack(alignment: .bottom, spacing: metrics.handSpacing) {
-                        ForEach(viewer.hand) { inst in
-                            let playable = engine.canPlay(inst, for: viewerIdx) && !engine.isAIThinking && engine.pendingAction == .none
-                            HandCardView(
-                                card: inst.definition,
-                                isPlayable: playable,
-                                metrics: metrics,
-                                onTap: {
-                                    if playable {
-                                        engine.tapCardInHand(inst, by: viewerIdx)
-                                    } else {
-                                        inspectedCard = inst.definition
-                                    }
-                                },
-                                onInspect: { inspectedCard = inst.definition }
-                            )
+                VStack(spacing: 2) {
+                    ScrollView(.horizontal, showsIndicators: handOverflows) {
+                        HStack(alignment: .bottom, spacing: metrics.handSpacing) {
+                            ForEach(viewer.hand) { inst in
+                                let playable = engine.canPlay(inst, for: viewerIdx) && !engine.isAIThinking && engine.pendingAction == .none
+                                HandCardView(
+                                    card: inst.definition,
+                                    isPlayable: playable,
+                                    metrics: metrics,
+                                    onTap: {
+                                        if playable {
+                                            engine.tapCardInHand(inst, by: viewerIdx)
+                                        } else {
+                                            inspectedCard = inst.definition
+                                        }
+                                    },
+                                    onInspect: { inspectedCard = inst.definition }
+                                )
+                            }
                         }
+                        .padding(.horizontal, metrics.handInset)
+                        .padding(.top, 10)
+                        .padding(.bottom, 4)
                     }
-                    .padding(.horizontal, metrics.handInset)
-                    .padding(.top, 10)
-                    .padding(.bottom, 6)
+                    if handOverflows {
+                        HStack {
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 12, weight: .black))
+                                .foregroundColor(ManuscriptTheme.inkDark)
+                                .frame(width: 22, height: 22)
+                                .background(
+                                    Circle()
+                                        .fill(ManuscriptTheme.goldGradient)
+                                        .overlay(Circle().stroke(ManuscriptTheme.goldLight, lineWidth: 1))
+                                )
+                                .accessibilityLabel("More cards, scroll sideways")
+                        }
+                        .padding(.trailing, 10)
+                    }
                 }
-                .overlay(alignment: .trailing) {
-                    if handOverflows { RowOverflowCue() }
-                }
-                .frame(height: metrics.handStripHeight)
+                .frame(height: metrics.handStripHeight + (handOverflows ? 24 : 0))
             }
             .padding(.top, 2)
             .padding(.bottom, 2)
@@ -1078,6 +1101,18 @@ struct CompendiumView: View {
                 searchText = "Sedevacantist"
             } else if args.contains("--shot-compendium-gatekeeper") {
                 searchText = "Gatekeeper"
+            } else if args.contains("--shot-compendium-coffee") {
+                searchText = "Coffee"
+            } else if args.contains("--shot-compendium-synod") {
+                searchText = "Synodality Facilitator"
+            } else if args.contains("--shot-compendium-inclusive") {
+                searchText = "Inclusive-Language"
+            } else if args.contains("--shot-compendium-pastoral") {
+                searchText = "Pastoral Accompaniment"
+            } else if args.contains("--shot-compendium-beige") {
+                searchText = "Beige-Carpet"
+            } else if args.contains("--shot-compendium-gym") {
+                searchText = "Parish-Gym"
             }
             #endif
         }
