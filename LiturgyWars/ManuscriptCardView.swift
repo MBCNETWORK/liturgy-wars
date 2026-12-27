@@ -73,6 +73,29 @@ struct CardMetrics: Equatable {
     static let fallback = CardMetrics.fitting(width: 375, height: 812)
 }
 
+/// Shows the whole 4:3 painting. Letterboxes with the card background instead of cropping.
+struct CardArtView: View {
+    let artName: String
+    var cornerRadius: CGFloat = 8
+    var background: Color = ManuscriptTheme.velvetCard
+    var border: Color = ManuscriptTheme.goldMid
+    var borderWidth: CGFloat = 1
+
+    var body: some View {
+        ZStack {
+            background
+            Image(artName)
+                .resizable()
+                .scaledToFit()
+        }
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .strokeBorder(border, lineWidth: borderWidth)
+        )
+    }
+}
+
 /// Trailing fade and chevron so an overflowing card row reads as scrollable.
 struct RowOverflowCue: View {
     var body: some View {
@@ -177,17 +200,15 @@ struct FullManuscriptCardView: View {
                         )
                 )
 
-                Image(card.artName)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 168)
-                    .clipped()
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .strokeBorder(ManuscriptTheme.goldGradient, lineWidth: 2.5)
-                    )
+                CardArtView(
+                    artName: card.artName,
+                    cornerRadius: 8,
+                    background: card.faction.secondaryColor,
+                    border: ManuscriptTheme.goldMid,
+                    borderWidth: 2.5
+                )
+                .frame(maxWidth: .infinity)
+                .aspectRatio(4.0 / 3.0, contentMode: .fit)
 
                 HStack(alignment: .center, spacing: 6) {
                     Text("✦")
@@ -337,14 +358,13 @@ struct HandCardView: View {
                             .fill(ManuscriptTheme.parchmentLight)
                     )
 
-                Image(card.artName)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(maxWidth: .infinity)
-                    .frame(height: max(38, metrics.handHeight * 0.20))
-                    .clipped()
-                    .clipShape(RoundedRectangle(cornerRadius: 5))
-                    .overlay(RoundedRectangle(cornerRadius: 5).stroke(ManuscriptTheme.goldMid, lineWidth: 1))
+                CardArtView(
+                    artName: card.artName,
+                    cornerRadius: 5,
+                    background: card.faction.secondaryColor
+                )
+                .frame(maxWidth: .infinity)
+                .frame(height: max(38, metrics.handHeight * 0.22))
 
                 HStack(spacing: 3) {
                     Text(card.kind.rawValue)
@@ -464,12 +484,12 @@ struct BoardPermanentView: View {
                     .background(RoundedRectangle(cornerRadius: 5).fill(ManuscriptTheme.parchmentLight))
 
                 ZStack(alignment: .bottomLeading) {
-                    Image(permanent.card.artName)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: metrics.boardWidth - 12, height: metrics.boardHeight * 0.38)
-                        .clipped()
-                        .clipShape(RoundedRectangle(cornerRadius: 5))
+                    CardArtView(
+                        artName: permanent.card.artName,
+                        cornerRadius: 5,
+                        background: permanent.card.faction.secondaryColor
+                    )
+                    .frame(width: metrics.boardWidth - 12, height: metrics.boardHeight * 0.42)
 
                     if permanent.summoningSick && !permanent.allKeywords.contains(.zeal) {
                         Text("Zzz")

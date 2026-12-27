@@ -275,13 +275,13 @@ struct HomeScreenView: View {
 
     private func featuredMiniCard(_ art: String, title: String, faction: Faction) -> some View {
         VStack(spacing: 3) {
-            Image(art)
-                .resizable()
-                .scaledToFill()
-                .frame(width: 96, height: 74)
-                .clipped()
-                .clipShape(RoundedRectangle(cornerRadius: 6))
-                .overlay(RoundedRectangle(cornerRadius: 6).stroke(ManuscriptTheme.goldMid, lineWidth: 1.5))
+            CardArtView(
+                artName: art,
+                cornerRadius: 6,
+                background: faction.secondaryColor,
+                borderWidth: 1.5
+            )
+            .frame(width: 96, height: 74)
 
             Text(title)
                 .font(.system(size: 10, weight: .bold, design: .serif))
