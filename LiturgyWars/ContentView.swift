@@ -84,7 +84,7 @@ struct ContentView: View {
                 engine.players[1].library = Array(repeating: CardInstance(definition: modSanc), count: 29)
                 engine.statusBanner = "Turn 4 — You (RadTrad)'s Turn"
                 screen = .battle
-            } else if args.contains("--shot-compendium") {
+            } else if args.contains("--shot-compendium") || args.contains("--shot-compendium-sedevacantist") || args.contains("--shot-compendium-gatekeeper") {
                 screen = .compendium
             } else if args.contains("--shot-rules") {
                 screen = .rules
@@ -1070,6 +1070,16 @@ struct CompendiumView: View {
             inspectSheet(card: card, permanent: nil) {
                 inspectedCard = nil
             }
+        }
+        .onAppear {
+            #if DEBUG
+            let args = ProcessInfo.processInfo.arguments
+            if args.contains("--shot-compendium-sedevacantist") {
+                searchText = "Sedevacantist"
+            } else if args.contains("--shot-compendium-gatekeeper") {
+                searchText = "Gatekeeper"
+            }
+            #endif
         }
     }
 
