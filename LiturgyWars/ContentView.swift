@@ -396,8 +396,9 @@ struct BattlefieldView: View {
                 playerStatusBar(player: viewer, isOpponent: false)
 
                 // Player Hand
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .bottom, spacing: 10) {
+                let handOverflows = viewer.hand.count > metrics.visibleCardCount
+                ScrollView(.horizontal, showsIndicators: handOverflows) {
+                    HStack(alignment: .bottom, spacing: metrics.handSpacing) {
                         ForEach(viewer.hand) { inst in
                             let playable = engine.canPlay(inst, for: viewerIdx) && !engine.isAIThinking && engine.pendingAction == .none
                             HandCardView(
@@ -415,9 +416,12 @@ struct BattlefieldView: View {
                             )
                         }
                     }
-                    .padding(.horizontal, 12)
+                    .padding(.horizontal, metrics.handInset)
                     .padding(.top, 10)
                     .padding(.bottom, 6)
+                }
+                .overlay(alignment: .trailing) {
+                    if handOverflows { RowOverflowCue() }
                 }
                 .frame(height: metrics.handStripHeight)
             }
@@ -578,8 +582,9 @@ struct BattlefieldView: View {
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 16)
             } else {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
+                let boardOverflows = permanents.count > metrics.visibleCardCount
+                ScrollView(.horizontal, showsIndicators: boardOverflows) {
+                    HStack(spacing: metrics.boardSpacing) {
                         ForEach(permanents) { perm in
                             let isAtk = engine.selectedAttackers.contains(perm.id)
                             let isBlk = engine.blockerAssignments.values.contains(perm.id)
@@ -602,8 +607,11 @@ struct BattlefieldView: View {
                             )
                         }
                     }
-                    .padding(.horizontal, 10)
+                    .padding(.horizontal, max(4, metrics.boardInset - 8))
                     .padding(.vertical, 4)
+                }
+                .overlay(alignment: .trailing) {
+                    if boardOverflows { RowOverflowCue() }
                 }
             }
         }

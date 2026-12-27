@@ -34,27 +34,66 @@ struct CardMetrics: Equatable {
     let titleSize: CGFloat
     let rulesSize: CGFloat
     let boardTitleSize: CGFloat
+    let handSpacing: CGFloat
+    let boardSpacing: CGFloat
+    let handInset: CGFloat
+    let boardInset: CGFloat
+    let visibleCardCount: Int
 
     static func fitting(width: CGFloat, height: CGFloat) -> CardMetrics {
         let compact = width < 390
         let short = height < 740
-        let handWidth: CGFloat = compact ? 146 : min(158, max(148, width * 0.36))
-        let handHeight: CGFloat = short ? 200 : (compact ? 214 : 224)
-        let boardWidth: CGFloat = compact ? 128 : 138
-        let boardHeight: CGFloat = short ? 130 : (compact ? 146 : 154)
+        let visible = 3
+        let handSpacing: CGFloat = compact ? 6 : 8
+        let boardSpacing: CGFloat = compact ? 6 : 8
+        let handInset: CGFloat = compact ? 8 : 12
+        let boardInset: CGFloat = compact ? 14 : 18
+        // Size three cards to the screen so an iPhone 12 mini can show a full row.
+        let handWidth = floor((width - handInset * 2 - handSpacing * CGFloat(visible - 1)) / CGFloat(visible))
+        let boardWidth = floor((width - boardInset * 2 - boardSpacing * CGFloat(visible - 1)) / CGFloat(visible))
+        let handHeight: CGFloat = short ? 198 : (compact ? 210 : 220)
+        let boardHeight: CGFloat = short ? 136 : (compact ? 146 : 154)
         return CardMetrics(
-            handWidth: handWidth,
+            handWidth: max(108, handWidth),
             handHeight: handHeight,
-            boardWidth: boardWidth,
+            boardWidth: max(104, boardWidth),
             boardHeight: boardHeight,
-            handStripHeight: handHeight + 26,
-            titleSize: compact ? 11.5 : 12.5,
-            rulesSize: compact ? 11 : 11.5,
-            boardTitleSize: compact ? 11 : 11.5
+            handStripHeight: handHeight + 24,
+            titleSize: compact ? 11 : 12.5,
+            rulesSize: 11,
+            boardTitleSize: compact ? 10.5 : 11.5,
+            handSpacing: handSpacing,
+            boardSpacing: boardSpacing,
+            handInset: handInset,
+            boardInset: boardInset,
+            visibleCardCount: visible
         )
     }
 
     static let fallback = CardMetrics.fitting(width: 375, height: 812)
+}
+
+/// Trailing fade and chevron so an overflowing card row reads as scrollable.
+struct RowOverflowCue: View {
+    var body: some View {
+        HStack(spacing: 0) {
+            Spacer(minLength: 0)
+            LinearGradient(
+                colors: [Color.black.opacity(0), Color.black.opacity(0.72)],
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+            .frame(width: 22)
+            .overlay(alignment: .trailing) {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundColor(ManuscriptTheme.goldLight)
+                    .padding(.trailing, 4)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
 }
 
 /// Full illuminated-manuscript collector card (used in Compendium & Tap-to-Inspect modal)
@@ -292,7 +331,7 @@ struct HandCardView: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity)
-                    .padding(.horizontal, 6)
+                    .padding(.horizontal, 4)
                     .padding(.vertical, 5)
                     .background(
                         RoundedRectangle(cornerRadius: 6)
@@ -468,7 +507,8 @@ struct BoardPermanentView: View {
                 .background(RoundedRectangle(cornerRadius: 5).fill(permanent.card.faction.primaryColor))
             }
             .padding(5)
-            .frame(width: metrics.boardWidth, height: metrics.boardHeight)
+            .frame(width: metrics.boardWidth)
+            .frame(minHeight: metrics.boardHeight)
             .background(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .fill(permanent.card.faction.secondaryColor)
