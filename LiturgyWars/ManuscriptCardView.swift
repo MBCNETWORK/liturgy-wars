@@ -54,8 +54,9 @@ struct CardMetrics: Equatable {
         let resolvedHandWidth = max(108, handWidth)
         // Hand paintings are 4:3 and as wide as the card interior, so the strip grows with the art.
         let handArtHeight = ceil((resolvedHandWidth - 10) * 3.0 / 4.0)
-        // Room for a wrapped title, a one-line type row, and the longest 11 pt rules.
-        let handTextBudget: CGFloat = short ? 188 : (compact ? 204 : 212)
+        // Room for a wrapped title, a one-line type row, the longest 11 pt rules,
+        // and padding under the last line so descenders stay inside the rules box.
+        let handTextBudget: CGFloat = short ? 198 : (compact ? 214 : 222)
         let handHeight = handArtHeight + handTextBudget
         // Board rows stay compact so a full 4:3 hand painting still fits above the home indicator.
         let boardHeight: CGFloat = short ? 136 : (compact ? 142 : 152)
@@ -430,13 +431,17 @@ struct HandCardView: View {
                     .foregroundColor(ManuscriptTheme.inkDark)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, minHeight: 72, alignment: .top)
+                    .frame(maxWidth: .infinity, alignment: .top)
                     .padding(.horizontal, 4)
-                    .padding(.vertical, 3)
+                    .padding(.top, 4)
+                    .padding(.bottom, 8)
+                    .frame(maxWidth: .infinity, minHeight: 80, alignment: .top)
                     .background(
                         RoundedRectangle(cornerRadius: 5)
                             .fill(ManuscriptTheme.parchmentMid.opacity(0.95))
                     )
+                    .fixedSize(horizontal: false, vertical: true)
+                    .layoutPriority(1)
             }
             .padding(5)
             .padding(.top, 5)
