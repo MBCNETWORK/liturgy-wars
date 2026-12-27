@@ -54,7 +54,8 @@ struct CardMetrics: Equatable {
         let resolvedHandWidth = max(108, handWidth)
         // Hand paintings are 4:3 and as wide as the card interior, so the strip grows with the art.
         let handArtHeight = ceil((resolvedHandWidth - 12) * 3.0 / 4.0)
-        let handTextBudget: CGFloat = short ? 158 : (compact ? 168 : 176)
+        // Room for a wrapped title, type line, and up to seven lines of 11 pt rules.
+        let handTextBudget: CGFloat = short ? 176 : (compact ? 188 : 196)
         let handHeight = handArtHeight + handTextBudget
         // Board rows stay compact so a full 4:3 hand painting still fits above the home indicator.
         let boardHeight: CGFloat = short ? 136 : (compact ? 142 : 152)
@@ -373,7 +374,7 @@ struct HandCardView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            VStack(spacing: 4) {
+            VStack(spacing: 3) {
                 Text(card.name)
                     .font(.system(size: metrics.titleSize, weight: .bold, design: .serif))
                     .foregroundColor(ManuscriptTheme.inkDark)
@@ -381,7 +382,7 @@ struct HandCardView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity)
                     .padding(.horizontal, 4)
-                    .padding(.vertical, 5)
+                    .padding(.vertical, 3)
                     .background(
                         RoundedRectangle(cornerRadius: 6)
                             .fill(ManuscriptTheme.parchmentLight)
@@ -423,16 +424,16 @@ struct HandCardView: View {
                     .foregroundColor(ManuscriptTheme.inkDark)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, minHeight: 62, alignment: .top)
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 4)
+                    .frame(maxWidth: .infinity, minHeight: 72, alignment: .top)
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 3)
                     .background(
                         RoundedRectangle(cornerRadius: 5)
                             .fill(ManuscriptTheme.parchmentMid.opacity(0.95))
                     )
             }
-            .padding(6)
-            .padding(.top, 6)
+            .padding(5)
+            .padding(.top, 5)
             .frame(width: metrics.handWidth, height: metrics.handHeight)
             .background(
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
