@@ -53,9 +53,9 @@ struct CardMetrics: Equatable {
         let boardWidth = floor((width - boardInset * 2 - boardSpacing * CGFloat(visible - 1)) / CGFloat(visible))
         let resolvedHandWidth = max(108, handWidth)
         // Hand paintings are 4:3 and as wide as the card interior, so the strip grows with the art.
-        let handArtHeight = ceil((resolvedHandWidth - 12) * 3.0 / 4.0)
-        // Room for a wrapped title, type line, and up to seven lines of 11 pt rules.
-        let handTextBudget: CGFloat = short ? 176 : (compact ? 188 : 196)
+        let handArtHeight = ceil((resolvedHandWidth - 10) * 3.0 / 4.0)
+        // Room for a wrapped title, a one-line type row, and the longest 11 pt rules.
+        let handTextBudget: CGFloat = short ? 188 : (compact ? 204 : 212)
         let handHeight = handArtHeight + handTextBudget
         // Board rows stay compact so a full 4:3 hand painting still fits above the home indicator.
         let boardHeight: CGFloat = short ? 136 : (compact ? 142 : 152)
@@ -64,7 +64,7 @@ struct CardMetrics: Equatable {
             handHeight: handHeight,
             boardWidth: max(104, boardWidth),
             boardHeight: boardHeight,
-            handStripHeight: handHeight + 16,
+            handStripHeight: handHeight + 12,
             titleSize: compact ? 11 : 12.5,
             rulesSize: 11,
             boardTitleSize: compact ? 10.5 : 11.5,
@@ -82,15 +82,15 @@ struct CardMetrics: Equatable {
     func reservingHandCue() -> CardMetrics {
         let gutter: CGFloat = 24
         let newWidth = max(100, handWidth - ceil(gutter / 3))
-        let oldArt = ceil((handWidth - 12) * 3.0 / 4.0)
-        let newArt = ceil((newWidth - 12) * 3.0 / 4.0)
+        let oldArt = ceil((handWidth - 10) * 3.0 / 4.0)
+        let newArt = ceil((newWidth - 10) * 3.0 / 4.0)
         let newHeight = handHeight - oldArt + newArt
         return CardMetrics(
             handWidth: newWidth,
             handHeight: newHeight,
             boardWidth: boardWidth,
             boardHeight: boardHeight,
-            handStripHeight: newHeight + 16,
+            handStripHeight: newHeight + 12,
             titleSize: titleSize,
             rulesSize: rulesSize,
             boardTitleSize: boardTitleSize,
@@ -400,19 +400,25 @@ struct HandCardView: View {
                     Text(card.kind.rawValue)
                         .font(.system(size: 10, weight: .bold, design: .serif))
                         .foregroundColor(ManuscriptTheme.parchmentLight)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .layoutPriority(1)
                     Spacer(minLength: 2)
                     if card.kind == .catholic {
                         Text("\(card.attack)/\(card.defense)")
                             .font(.system(size: 12, weight: .heavy, design: .serif))
                             .foregroundColor(ManuscriptTheme.goldLight)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                     } else if card.kind == .devotion {
                         Text("+\(card.devotionAtk)/+\(card.devotionDef)")
                             .font(.system(size: 11, weight: .heavy, design: .serif))
                             .foregroundColor(ManuscriptTheme.goldLight)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
                 }
-                .padding(.horizontal, 6)
+                .padding(.horizontal, 4)
                 .padding(.vertical, 3)
                 .background(
                     RoundedRectangle(cornerRadius: 4)

@@ -50,7 +50,7 @@ struct ContentView: View {
         #if DEBUG
         .onAppear {
             let args = ProcessInfo.processInfo.arguments
-            if args.contains("--shot-battle") || args.contains("--shot-inspect") {
+            if args.contains("--shot-battle") || args.contains("--shot-inspect") || args.contains("--shot-hand-long") || args.contains("--shot-hand-devotions") {
                 engine.startNewGame(player1Faction: .traditionalist, player2Faction: .modernist, mode: .vsAI)
                 let tradSanc = CardCatalog.card(byID: "trad_stone_chapel") ?? CardCatalog.allCards[0]
                 let modSanc = CardCatalog.card(byID: "mod_felt_sanctuary") ?? CardCatalog.allCards[0]
@@ -77,7 +77,14 @@ struct ContentView: View {
                 if let peace = CardCatalog.card(byID: "mod_sign_of_peace") {
                     engine.players[1].battlefield = [Permanent(card: peace)]
                 }
-                let handIDs = ["trad_livestream_breakdown", "trad_stone_chapel", "trad_sspx_dad", "trad_stone_chapel"]
+                let handIDs: [String]
+                if args.contains("--shot-hand-long") {
+                    handIDs = ["trad_fifteen_scapulars", "mod_synodal_document", "trad_marian_apparition", "trad_stone_chapel"]
+                } else if args.contains("--shot-hand-devotions") {
+                    handIDs = ["trad_fifteen_scapulars", "trad_thurible", "mod_studio_lighting", "neu_summa"]
+                } else {
+                    handIDs = ["trad_livestream_breakdown", "trad_stone_chapel", "trad_sspx_dad", "trad_stone_chapel"]
+                }
                 engine.players[0].hand = handIDs.compactMap { CardCatalog.card(byID: $0) }.map { CardInstance(definition: $0) }
                 engine.players[1].hand = Array(repeating: CardInstance(definition: modSanc), count: 6)
                 engine.players[0].library = Array(repeating: CardInstance(definition: tradSanc), count: 29)
@@ -428,8 +435,8 @@ struct BattlefieldView: View {
                         }
                         .padding(.leading, handMetrics.handInset)
                         .padding(.trailing, handMetrics.handInset + (handOverflows ? 24 : 0))
-                        .padding(.top, 8)
-                        .padding(.bottom, 4)
+                        .padding(.top, 6)
+                        .padding(.bottom, 2)
                     }
                     if handOverflows {
                         Image(systemName: "chevron.right")
@@ -449,7 +456,7 @@ struct BattlefieldView: View {
                 .frame(height: handMetrics.handStripHeight)
             }
             .padding(.top, 2)
-            .padding(.bottom, 6)
+            .padding(.bottom, 2)
 
             // Modal: Unverified Marian Apparition Choice
             if case .modalApparition(_, let card) = engine.pendingAction {
