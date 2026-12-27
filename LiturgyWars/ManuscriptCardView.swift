@@ -52,7 +52,7 @@ struct CardMetrics: Equatable {
         let handWidth = floor((width - handInset * 2 - handSpacing * CGFloat(visible - 1)) / CGFloat(visible))
         let boardWidth = floor((width - boardInset * 2 - boardSpacing * CGFloat(visible - 1)) / CGFloat(visible))
         let handHeight: CGFloat = short ? 198 : (compact ? 210 : 220)
-        let boardHeight: CGFloat = short ? 136 : (compact ? 146 : 154)
+        let boardHeight: CGFloat = short ? 148 : (compact ? 156 : 164)
         return CardMetrics(
             handWidth: max(108, handWidth),
             handHeight: handHeight,
@@ -483,42 +483,34 @@ struct BoardPermanentView: View {
                     .frame(maxWidth: .infinity)
                     .background(RoundedRectangle(cornerRadius: 5).fill(ManuscriptTheme.parchmentLight))
 
-                ZStack(alignment: .bottomLeading) {
-                    CardArtView(
-                        artName: permanent.card.artName,
-                        cornerRadius: 5,
-                        background: permanent.card.faction.secondaryColor
-                    )
-                    .frame(width: metrics.boardWidth - 12, height: metrics.boardHeight * 0.42)
+                CardArtView(
+                    artName: permanent.card.artName,
+                    cornerRadius: 5,
+                    background: permanent.card.faction.secondaryColor
+                )
+                .frame(width: metrics.boardWidth - 12)
+                .aspectRatio(4.0 / 3.0, contentMode: .fit)
 
+                HStack(spacing: 3) {
                     if permanent.summoningSick && !permanent.allKeywords.contains(.zeal) {
                         Text("Zzz")
-                            .font(.system(size: 10, weight: .bold))
+                            .font(.system(size: 9, weight: .bold))
                             .foregroundColor(.white)
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 2)
-                            .background(Capsule().fill(Color.black.opacity(0.7)))
-                            .padding(3)
                     } else if !permanent.allKeywords.isEmpty {
                         Text(permanent.allKeywords.map(\.rawValue).sorted().joined(separator: " · "))
-                            .font(.system(size: 9, weight: .heavy, design: .serif))
+                            .font(.system(size: 8, weight: .heavy, design: .serif))
                             .foregroundColor(ManuscriptTheme.goldLight)
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 2)
-                            .background(Capsule().fill(Color.black.opacity(0.75)))
-                            .padding(3)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                     }
-                }
-
-                HStack {
                     if !permanent.attachedDevotions.isEmpty {
                         Label("\(permanent.attachedDevotions.count)", systemImage: "shield.fill")
-                            .font(.system(size: 10, weight: .bold))
+                            .font(.system(size: 9, weight: .bold))
                             .foregroundColor(ManuscriptTheme.goldLight)
                     }
                     Spacer(minLength: 2)
                     Text("\(permanent.effectiveAtk) / \(permanent.remainingDef)")
-                        .font(.system(size: 13, weight: .heavy, design: .serif))
+                        .font(.system(size: 12, weight: .heavy, design: .serif))
                         .foregroundColor(permanent.damageTaken > 0 ? Color.orange : ManuscriptTheme.goldLight)
                 }
                 .padding(.horizontal, 6)
