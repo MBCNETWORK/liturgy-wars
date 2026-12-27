@@ -50,7 +50,7 @@ struct ContentView: View {
         #if DEBUG
         .onAppear {
             let args = ProcessInfo.processInfo.arguments
-            if args.contains("--shot-battle") || args.contains("--shot-inspect") || args.contains("--shot-hand-long") || args.contains("--shot-hand-devotions") {
+            if args.contains("--shot-battle") || args.contains("--shot-inspect") || args.contains("--shot-hand-long") || args.contains("--shot-hand-devotions") || args.contains("--shot-hand-devotions-2") {
                 engine.startNewGame(player1Faction: .traditionalist, player2Faction: .modernist, mode: .vsAI)
                 let tradSanc = CardCatalog.card(byID: "trad_stone_chapel") ?? CardCatalog.allCards[0]
                 let modSanc = CardCatalog.card(byID: "mod_felt_sanctuary") ?? CardCatalog.allCards[0]
@@ -82,6 +82,8 @@ struct ContentView: View {
                     handIDs = ["trad_fifteen_scapulars", "mod_synodal_document", "trad_marian_apparition", "trad_stone_chapel"]
                 } else if args.contains("--shot-hand-devotions") {
                     handIDs = ["trad_fifteen_scapulars", "trad_thurible", "mod_studio_lighting", "neu_summa"]
+                } else if args.contains("--shot-hand-devotions-2") {
+                    handIDs = ["trad_baronius_missal", "trad_biretta", "mod_acoustic_guitar", "mod_felt_banner"]
                 } else {
                     handIDs = ["trad_livestream_breakdown", "trad_stone_chapel", "trad_sspx_dad", "trad_stone_chapel"]
                 }
