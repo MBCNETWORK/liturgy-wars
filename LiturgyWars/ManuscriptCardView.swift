@@ -56,13 +56,14 @@ struct CardMetrics: Equatable {
         let handArtHeight = ceil((resolvedHandWidth - 12) * 3.0 / 4.0)
         let handTextBudget: CGFloat = short ? 158 : (compact ? 168 : 176)
         let handHeight = handArtHeight + handTextBudget
-        let boardHeight: CGFloat = short ? 148 : (compact ? 156 : 164)
+        // Board rows stay compact so a full 4:3 hand painting still fits above the home indicator.
+        let boardHeight: CGFloat = short ? 136 : (compact ? 142 : 152)
         return CardMetrics(
             handWidth: resolvedHandWidth,
             handHeight: handHeight,
             boardWidth: max(104, boardWidth),
             boardHeight: boardHeight,
-            handStripHeight: handHeight + 22,
+            handStripHeight: handHeight + 16,
             titleSize: compact ? 11 : 12.5,
             rulesSize: 11,
             boardTitleSize: compact ? 10.5 : 11.5,
@@ -75,6 +76,30 @@ struct CardMetrics: Equatable {
     }
 
     static let fallback = CardMetrics.fitting(width: 375, height: 812)
+
+    /// Narrow the hand just enough for a trailing scroll cue, while keeping three cards on screen.
+    func reservingHandCue() -> CardMetrics {
+        let gutter: CGFloat = 24
+        let newWidth = max(100, handWidth - ceil(gutter / 3))
+        let oldArt = ceil((handWidth - 12) * 3.0 / 4.0)
+        let newArt = ceil((newWidth - 12) * 3.0 / 4.0)
+        let newHeight = handHeight - oldArt + newArt
+        return CardMetrics(
+            handWidth: newWidth,
+            handHeight: newHeight,
+            boardWidth: boardWidth,
+            boardHeight: boardHeight,
+            handStripHeight: newHeight + 16,
+            titleSize: titleSize,
+            rulesSize: rulesSize,
+            boardTitleSize: boardTitleSize,
+            handSpacing: handSpacing,
+            boardSpacing: boardSpacing,
+            handInset: handInset,
+            boardInset: boardInset,
+            visibleCardCount: visibleCardCount
+        )
+    }
 }
 
 /// Shows the whole 4:3 painting. Letterboxes with the card background instead of cropping.
@@ -521,7 +546,7 @@ struct BoardPermanentView: View {
                 .padding(.vertical, 3)
                 .background(RoundedRectangle(cornerRadius: 5).fill(permanent.card.faction.primaryColor))
             }
-            .padding(5)
+            .padding(4)
             .frame(width: metrics.boardWidth)
             .frame(minHeight: metrics.boardHeight)
             .background(

@@ -377,7 +377,7 @@ struct BattlefieldView: View {
             )
             .ignoresSafeArea()
 
-            VStack(spacing: 6) {
+            VStack(spacing: 4) {
                 // Top Opponent Bar
                 playerStatusBar(player: opponent, isOpponent: true)
 
@@ -405,15 +405,16 @@ struct BattlefieldView: View {
 
                 // Player Hand
                 let handOverflows = viewer.hand.count > metrics.visibleCardCount
-                VStack(spacing: 2) {
+                let handMetrics = handOverflows ? metrics.reservingHandCue() : metrics
+                ZStack(alignment: .trailing) {
                     ScrollView(.horizontal, showsIndicators: handOverflows) {
-                        HStack(alignment: .bottom, spacing: metrics.handSpacing) {
+                        HStack(alignment: .bottom, spacing: handMetrics.handSpacing) {
                             ForEach(viewer.hand) { inst in
                                 let playable = engine.canPlay(inst, for: viewerIdx) && !engine.isAIThinking && engine.pendingAction == .none
                                 HandCardView(
                                     card: inst.definition,
                                     isPlayable: playable,
-                                    metrics: metrics,
+                                    metrics: handMetrics,
                                     onTap: {
                                         if playable {
                                             engine.tapCardInHand(inst, by: viewerIdx)
@@ -425,31 +426,30 @@ struct BattlefieldView: View {
                                 )
                             }
                         }
-                        .padding(.horizontal, metrics.handInset)
-                        .padding(.top, 10)
+                        .padding(.leading, handMetrics.handInset)
+                        .padding(.trailing, handMetrics.handInset + (handOverflows ? 24 : 0))
+                        .padding(.top, 8)
                         .padding(.bottom, 4)
                     }
                     if handOverflows {
-                        HStack {
-                            Spacer(minLength: 0)
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 12, weight: .black))
-                                .foregroundColor(ManuscriptTheme.inkDark)
-                                .frame(width: 22, height: 22)
-                                .background(
-                                    Circle()
-                                        .fill(ManuscriptTheme.goldGradient)
-                                        .overlay(Circle().stroke(ManuscriptTheme.goldLight, lineWidth: 1))
-                                )
-                                .accessibilityLabel("More cards, scroll sideways")
-                        }
-                        .padding(.trailing, 10)
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 12, weight: .black))
+                            .foregroundColor(ManuscriptTheme.inkDark)
+                            .frame(width: 22, height: 22)
+                            .background(
+                                Circle()
+                                    .fill(ManuscriptTheme.goldGradient)
+                                    .overlay(Circle().stroke(ManuscriptTheme.goldLight, lineWidth: 1))
+                            )
+                            .padding(.trailing, 4)
+                            .accessibilityLabel("More cards, scroll sideways")
+                            .allowsHitTesting(false)
                     }
                 }
-                .frame(height: metrics.handStripHeight + (handOverflows ? 24 : 0))
+                .frame(height: handMetrics.handStripHeight)
             }
             .padding(.top, 2)
-            .padding(.bottom, 2)
+            .padding(.bottom, 6)
 
             // Modal: Unverified Marian Apparition Choice
             if case .modalApparition(_, let card) = engine.pendingAction {
@@ -558,7 +558,7 @@ struct BattlefieldView: View {
             }
         }
         .padding(.horizontal, 10)
-        .padding(.vertical, 8)
+        .padding(.vertical, 6)
         .background(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(player.faction.secondaryColor.opacity(0.85))
@@ -631,7 +631,7 @@ struct BattlefieldView: View {
                         }
                     }
                     .padding(.horizontal, max(4, metrics.boardInset - 8))
-                    .padding(.vertical, 4)
+                    .padding(.vertical, 2)
                 }
                 .overlay(alignment: .trailing) {
                     if boardOverflows { RowOverflowCue() }
@@ -720,7 +720,7 @@ struct BattlefieldView: View {
             }
         }
         .padding(.horizontal, 10)
-        .padding(.vertical, 7)
+        .padding(.vertical, 5)
         .background(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(ManuscriptTheme.velvetCard)
@@ -1102,7 +1102,7 @@ struct CompendiumView: View {
             } else if args.contains("--shot-compendium-gatekeeper") {
                 searchText = "Gatekeeper"
             } else if args.contains("--shot-compendium-coffee") {
-                searchText = "Coffee"
+                searchText = "Donuts"
             } else if args.contains("--shot-compendium-synod") {
                 searchText = "Synodality Facilitator"
             } else if args.contains("--shot-compendium-inclusive") {
