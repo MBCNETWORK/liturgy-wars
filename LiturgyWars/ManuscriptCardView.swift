@@ -24,13 +24,137 @@ enum ManuscriptTheme {
     )
 }
 
+/// Screen-aware card sizes. iPhone 12 mini is 375pt wide; Pro Max phones are ~430pt.
+struct CardMetrics: Equatable {
+    let handWidth: CGFloat
+    let handHeight: CGFloat
+    let boardWidth: CGFloat
+    let boardHeight: CGFloat
+    let handStripHeight: CGFloat
+    let titleSize: CGFloat
+    let rulesSize: CGFloat
+    let boardTitleSize: CGFloat
+    let handSpacing: CGFloat
+    let boardSpacing: CGFloat
+    let handInset: CGFloat
+    let boardInset: CGFloat
+    let visibleCardCount: Int
+
+    static func fitting(width: CGFloat, height: CGFloat) -> CardMetrics {
+        let compact = width < 390
+        let short = height < 740
+        let visible = 3
+        let handSpacing: CGFloat = compact ? 6 : 8
+        let boardSpacing: CGFloat = compact ? 6 : 8
+        let handInset: CGFloat = compact ? 8 : 12
+        let boardInset: CGFloat = compact ? 14 : 18
+        // Size three cards to the screen so an iPhone 12 mini can show a full row.
+        let handWidth = floor((width - handInset * 2 - handSpacing * CGFloat(visible - 1)) / CGFloat(visible))
+        let boardWidth = floor((width - boardInset * 2 - boardSpacing * CGFloat(visible - 1)) / CGFloat(visible))
+        let resolvedHandWidth = max(108, handWidth)
+        // Hand paintings are 4:3 and as wide as the card interior, so the strip grows with the art.
+        let handArtHeight = ceil((resolvedHandWidth - 10) * 3.0 / 4.0)
+        // Room for a wrapped title, a one-line type row, the longest 11 pt rules,
+        // and padding under the last line so descenders stay inside the rules box.
+        let handTextBudget: CGFloat = short ? 198 : (compact ? 214 : 222)
+        let handHeight = handArtHeight + handTextBudget
+        // Board rows stay compact so a full 4:3 hand painting still fits above the home indicator.
+        let boardHeight: CGFloat = short ? 136 : (compact ? 142 : 152)
+        return CardMetrics(
+            handWidth: resolvedHandWidth,
+            handHeight: handHeight,
+            boardWidth: max(104, boardWidth),
+            boardHeight: boardHeight,
+            handStripHeight: handHeight + 12,
+            titleSize: compact ? 11 : 12.5,
+            rulesSize: 11,
+            boardTitleSize: compact ? 10.5 : 11.5,
+            handSpacing: handSpacing,
+            boardSpacing: boardSpacing,
+            handInset: handInset,
+            boardInset: boardInset,
+            visibleCardCount: visible
+        )
+    }
+
+    static let fallback = CardMetrics.fitting(width: 375, height: 812)
+
+    /// Narrow the hand just enough for a trailing scroll cue, while keeping three cards on screen.
+    func reservingHandCue() -> CardMetrics {
+        let gutter: CGFloat = 24
+        let newWidth = max(100, handWidth - ceil(gutter / 3))
+        let oldArt = ceil((handWidth - 10) * 3.0 / 4.0)
+        let newArt = ceil((newWidth - 10) * 3.0 / 4.0)
+        let newHeight = handHeight - oldArt + newArt
+        return CardMetrics(
+            handWidth: newWidth,
+            handHeight: newHeight,
+            boardWidth: boardWidth,
+            boardHeight: boardHeight,
+            handStripHeight: newHeight + 12,
+            titleSize: titleSize,
+            rulesSize: rulesSize,
+            boardTitleSize: boardTitleSize,
+            handSpacing: handSpacing,
+            boardSpacing: boardSpacing,
+            handInset: handInset,
+            boardInset: boardInset,
+            visibleCardCount: visibleCardCount
+        )
+    }
+}
+
+/// Shows the whole 4:3 painting. Letterboxes with the card background instead of cropping.
+struct CardArtView: View {
+    let artName: String
+    var cornerRadius: CGFloat = 8
+    var background: Color = ManuscriptTheme.velvetCard
+    var border: Color = ManuscriptTheme.goldMid
+    var borderWidth: CGFloat = 1
+
+    var body: some View {
+        ZStack {
+            background
+            Image(artName)
+                .resizable()
+                .scaledToFit()
+        }
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .strokeBorder(border, lineWidth: borderWidth)
+        )
+    }
+}
+
+/// Trailing fade and chevron so an overflowing card row reads as scrollable.
+struct RowOverflowCue: View {
+    var body: some View {
+        HStack(spacing: 0) {
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 12, weight: .black))
+                .foregroundColor(ManuscriptTheme.inkDark)
+                .frame(width: 22, height: 22)
+                .background(
+                    Circle()
+                        .fill(ManuscriptTheme.goldGradient)
+                        .overlay(Circle().stroke(ManuscriptTheme.goldLight, lineWidth: 1))
+                )
+                .shadow(color: .black.opacity(0.45), radius: 3, y: 1)
+                .padding(.trailing, 3)
+        }
+        .allowsHitTesting(false)
+        .accessibilityLabel("More cards, scroll sideways")
+    }
+}
+
 /// Full illuminated-manuscript collector card (used in Compendium & Tap-to-Inspect modal)
 struct FullManuscriptCardView: View {
     let card: CardDefinition
 
     var body: some View {
         ZStack {
-            // Outer velvet & gold border
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .fill(
                     LinearGradient(
@@ -49,13 +173,12 @@ struct FullManuscriptCardView: View {
                         .padding(6)
                 )
 
-            VStack(spacing: 6) {
-                // Title Scroll Header
-                HStack(spacing: 6) {
+            VStack(spacing: 8) {
+                HStack(alignment: .center, spacing: 8) {
                     Image(systemName: card.faction.emblem)
-                        .font(.system(size: 13, weight: .bold))
+                        .font(.system(size: 14, weight: .bold))
                         .foregroundColor(ManuscriptTheme.goldLight)
-                        .frame(width: 26, height: 26)
+                        .frame(width: 28, height: 28)
                         .background(
                             Circle()
                                 .fill(card.faction.primaryColor)
@@ -63,22 +186,23 @@ struct FullManuscriptCardView: View {
                         )
 
                     Text(card.name)
-                        .font(.system(size: 15, weight: .bold, design: .serif))
+                        .font(.system(size: 17, weight: .bold, design: .serif))
                         .foregroundColor(ManuscriptTheme.inkDark)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .center)
+                        .accessibilityAddTraits(.isHeader)
 
                     if card.kind != .sanctuary {
-                        VStack(spacing: -2) {
+                        VStack(spacing: -1) {
                             Text("\(card.cost)")
-                                .font(.system(size: 14, weight: .heavy, design: .serif))
+                                .font(.system(size: 16, weight: .heavy, design: .serif))
                                 .foregroundColor(ManuscriptTheme.goldLight)
                             Text("GRACE")
-                                .font(.system(size: 6, weight: .bold, design: .serif))
+                                .font(.system(size: 7, weight: .bold, design: .serif))
                                 .foregroundColor(ManuscriptTheme.goldLight.opacity(0.9))
                         }
-                        .frame(width: 30, height: 30)
+                        .frame(width: 34, height: 34)
                         .background(
                             Circle()
                                 .fill(card.faction.secondaryColor)
@@ -86,9 +210,9 @@ struct FullManuscriptCardView: View {
                         )
                     } else {
                         Text("+1G")
-                            .font(.system(size: 10, weight: .bold, design: .serif))
+                            .font(.system(size: 11, weight: .bold, design: .serif))
                             .foregroundColor(ManuscriptTheme.goldLight)
-                            .frame(width: 30, height: 30)
+                            .frame(width: 34, height: 34)
                             .background(
                                 Circle()
                                     .fill(card.faction.secondaryColor)
@@ -96,8 +220,8 @@ struct FullManuscriptCardView: View {
                             )
                     }
                 }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 5)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
                 .background(
                     RoundedRectangle(cornerRadius: 9, style: .continuous)
                         .fill(ManuscriptTheme.parchmentGradient)
@@ -107,52 +231,45 @@ struct FullManuscriptCardView: View {
                         )
                 )
 
-                // Art Window
-                Image(card.artName)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(height: 162)
-                    .clipped()
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .strokeBorder(ManuscriptTheme.goldGradient, lineWidth: 2.5)
-                    )
+                CardArtView(
+                    artName: card.artName,
+                    cornerRadius: 8,
+                    background: card.faction.secondaryColor,
+                    border: ManuscriptTheme.goldMid,
+                    borderWidth: 2.5
+                )
+                .frame(maxWidth: .infinity)
+                .aspectRatio(4.0 / 3.0, contentMode: .fit)
 
-                // Crimson / Sapphire Type Ribbon + ATK/DEF Plaque
-                HStack(spacing: 6) {
+                HStack(alignment: .center, spacing: 6) {
                     Text("✦")
-                        .font(.system(size: 10))
+                        .font(.system(size: 11))
                         .foregroundColor(ManuscriptTheme.goldLight)
 
                     Text(card.typeLine)
-                        .font(.system(size: 11.5, weight: .bold, design: .serif))
+                        .font(.system(size: 13, weight: .bold, design: .serif))
                         .italic()
                         .foregroundColor(ManuscriptTheme.parchmentLight)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     Spacer(minLength: 4)
 
                     if card.kind == .catholic {
                         Text("\(card.attack) ATK / \(card.defense) DEF")
-                            .font(.system(size: 11, weight: .heavy, design: .serif))
+                            .font(.system(size: 12, weight: .heavy, design: .serif))
                             .foregroundColor(ManuscriptTheme.goldLight)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 2.5)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
                             .background(
                                 Capsule()
                                     .fill(Color.black.opacity(0.45))
                                     .overlay(Capsule().stroke(ManuscriptTheme.goldMid, lineWidth: 1))
                             )
-                    } else {
-                        Text("✦")
-                            .font(.system(size: 10))
-                            .foregroundColor(ManuscriptTheme.goldLight)
                     }
                 }
-                .padding(.horizontal, 9)
-                .padding(.vertical, 5)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
                 .background(
                     RoundedRectangle(cornerRadius: 7, style: .continuous)
                         .fill(card.faction.primaryColor)
@@ -162,17 +279,16 @@ struct FullManuscriptCardView: View {
                         )
                 )
 
-                // Parchment Rules & Flavor Box
-                VStack(spacing: 6) {
+                VStack(spacing: 8) {
                     if !card.abilityTitle.isEmpty {
                         Text(card.abilityTitle)
-                            .font(.system(size: 11.5, weight: .bold, design: .serif))
+                            .font(.system(size: 13, weight: .bold, design: .serif))
                             .italic()
                             .foregroundColor(ManuscriptTheme.parchmentLight)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
                             .padding(.horizontal, 12)
-                            .padding(.vertical, 3)
+                            .padding(.vertical, 4)
                             .background(
                                 Capsule()
                                     .fill(card.faction.primaryColor)
@@ -181,48 +297,34 @@ struct FullManuscriptCardView: View {
                     }
 
                     if !card.keywords.isEmpty {
-                        HStack(spacing: 4) {
-                            ForEach(card.keywords, id: \.self) { kw in
-                                Text(kw.rawValue.uppercased())
-                                    .font(.system(size: 8.5, weight: .heavy, design: .serif))
-                                    .foregroundColor(card.faction.primaryColor)
-                                    .padding(.horizontal, 6)
-                                    .padding(.vertical, 2)
-                                    .background(
-                                        Capsule()
-                                            .fill(ManuscriptTheme.goldLight.opacity(0.45))
-                                            .overlay(Capsule().stroke(ManuscriptTheme.goldDark, lineWidth: 0.8))
-                                    )
-                            }
-                        }
+                        FlexibleKeywordRow(keywords: card.keywords, tint: card.faction.primaryColor)
                     }
 
                     Text(card.rulesText)
-                        .font(.system(size: 12, weight: .medium, design: .serif))
+                        .font(.system(size: 15, weight: .medium, design: .serif))
                         .foregroundColor(ManuscriptTheme.inkDark)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 6)
+                        .padding(.horizontal, 8)
 
-                    // Ornate cross divider
                     HStack(spacing: 6) {
                         Rectangle().fill(ManuscriptTheme.goldDark.opacity(0.5)).frame(height: 1)
-                        Text("✚").font(.system(size: 9)).foregroundColor(ManuscriptTheme.goldDark)
+                        Text("✚").font(.system(size: 10)).foregroundColor(ManuscriptTheme.goldDark)
                         Rectangle().fill(ManuscriptTheme.goldDark.opacity(0.5)).frame(height: 1)
                     }
                     .padding(.horizontal, 18)
 
                     Text(card.flavorText)
-                        .font(.system(size: 10.5, weight: .regular, design: .serif))
+                        .font(.system(size: 13, weight: .regular, design: .serif))
                         .italic()
-                        .foregroundColor(ManuscriptTheme.inkDark.opacity(0.85))
+                        .foregroundColor(ManuscriptTheme.inkDark.opacity(0.88))
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 8)
                 }
-                .padding(.vertical, 8)
-                .padding(.horizontal, 6)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(.vertical, 10)
+                .padding(.horizontal, 8)
+                .frame(maxWidth: .infinity)
                 .background(
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .fill(ManuscriptTheme.parchmentGradient)
@@ -232,10 +334,34 @@ struct FullManuscriptCardView: View {
                         )
                 )
             }
-            .padding(10)
+            .padding(12)
         }
-        .aspectRatio(0.68, contentMode: .fit)
+        .frame(maxWidth: 360)
         .shadow(color: .black.opacity(0.45), radius: 8, y: 4)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(card.name). \(card.typeLine). \(card.rulesText)")
+    }
+}
+
+private struct FlexibleKeywordRow: View {
+    let keywords: [Keyword]
+    let tint: Color
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(keywords, id: \.self) { kw in
+                Text(kw.rawValue.uppercased())
+                    .font(.system(size: 10, weight: .heavy, design: .serif))
+                    .foregroundColor(tint)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 3)
+                    .background(
+                        Capsule()
+                            .fill(ManuscriptTheme.goldLight.opacity(0.45))
+                            .overlay(Capsule().stroke(ManuscriptTheme.goldDark, lineWidth: 0.8))
+                    )
+            }
+        }
     }
 }
 
@@ -243,87 +369,88 @@ struct FullManuscriptCardView: View {
 struct HandCardView: View {
     let card: CardDefinition
     let isPlayable: Bool
+    var metrics: CardMetrics = .fallback
     let onTap: () -> Void
     let onInspect: () -> Void
 
     var body: some View {
-        ZStack(alignment: .topTrailing) {
+        ZStack(alignment: .top) {
             VStack(spacing: 3) {
-                HStack(spacing: 3) {
-                    Text(card.name)
-                        .font(.system(size: 9.5, weight: .bold, design: .serif))
-                        .foregroundColor(ManuscriptTheme.inkDark)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.65)
-                    Spacer(minLength: 2)
-                    Text(card.kind == .sanctuary ? "G" : "\(card.cost)")
-                        .font(.system(size: 10, weight: .heavy, design: .serif))
-                        .foregroundColor(ManuscriptTheme.goldLight)
-                        .frame(width: 18, height: 18)
-                        .background(
-                            Circle()
-                                .fill(card.faction.primaryColor)
-                                .overlay(Circle().stroke(ManuscriptTheme.goldMid, lineWidth: 1))
-                        )
-                }
-                .padding(.horizontal, 4)
-                .padding(.vertical, 2)
-                .background(
-                    RoundedRectangle(cornerRadius: 5)
-                        .fill(ManuscriptTheme.parchmentLight)
+                Text(card.name)
+                    .font(.system(size: metrics.titleSize, weight: .bold, design: .serif))
+                    .foregroundColor(ManuscriptTheme.inkDark)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 3)
+                    .background(
+                        RoundedRectangle(cornerRadius: 6)
+                            .fill(ManuscriptTheme.parchmentLight)
+                    )
+
+                CardArtView(
+                    artName: card.artName,
+                    cornerRadius: 5,
+                    background: card.faction.secondaryColor
                 )
+                .frame(maxWidth: .infinity)
+                .aspectRatio(4.0 / 3.0, contentMode: .fit)
 
-                Image(card.artName)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: 88, height: 54)
-                    .clipped()
-                    .clipShape(RoundedRectangle(cornerRadius: 4))
-                    .overlay(RoundedRectangle(cornerRadius: 4).stroke(ManuscriptTheme.goldMid, lineWidth: 1))
-
-                HStack(spacing: 2) {
+                HStack(spacing: 3) {
                     Text(card.kind.rawValue)
-                        .font(.system(size: 7.5, weight: .bold, design: .serif))
+                        .font(.system(size: 10, weight: .bold, design: .serif))
                         .foregroundColor(ManuscriptTheme.parchmentLight)
                         .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .layoutPriority(1)
                     Spacer(minLength: 2)
                     if card.kind == .catholic {
                         Text("\(card.attack)/\(card.defense)")
-                            .font(.system(size: 9, weight: .heavy, design: .serif))
+                            .font(.system(size: 12, weight: .heavy, design: .serif))
                             .foregroundColor(ManuscriptTheme.goldLight)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                     } else if card.kind == .devotion {
                         Text("+\(card.devotionAtk)/+\(card.devotionDef)")
-                            .font(.system(size: 8.5, weight: .heavy, design: .serif))
+                            .font(.system(size: 11, weight: .heavy, design: .serif))
                             .foregroundColor(ManuscriptTheme.goldLight)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
                 }
                 .padding(.horizontal, 4)
-                .padding(.vertical, 2)
+                .padding(.vertical, 3)
                 .background(
                     RoundedRectangle(cornerRadius: 4)
                         .fill(card.faction.primaryColor)
                 )
 
                 Text(card.rulesText)
-                    .font(.system(size: 7.2, weight: .medium, design: .serif))
+                    .font(.system(size: metrics.rulesSize, weight: .medium, design: .serif))
                     .foregroundColor(ManuscriptTheme.inkDark)
-                    .lineLimit(2)
                     .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.horizontal, 3)
-                    .padding(.vertical, 2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .top)
+                    .padding(.horizontal, 4)
+                    .padding(.top, 4)
+                    .padding(.bottom, 8)
+                    .frame(maxWidth: .infinity, minHeight: 80, alignment: .top)
                     .background(
-                        RoundedRectangle(cornerRadius: 4)
+                        RoundedRectangle(cornerRadius: 5)
                             .fill(ManuscriptTheme.parchmentMid.opacity(0.95))
                     )
+                    .fixedSize(horizontal: false, vertical: true)
+                    .layoutPriority(1)
             }
             .padding(5)
-            .frame(width: 100, height: 136)
+            .padding(.top, 5)
+            .frame(width: metrics.handWidth, height: metrics.handHeight)
             .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(card.faction.secondaryColor)
                     .overlay(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
                             .strokeBorder(
                                 isPlayable ? ManuscriptTheme.goldLight : ManuscriptTheme.goldDark.opacity(0.5),
                                 lineWidth: isPlayable ? 2.4 : 1.2
@@ -331,17 +458,36 @@ struct HandCardView: View {
                     )
             )
             .shadow(color: isPlayable ? ManuscriptTheme.goldLight.opacity(0.45) : .black.opacity(0.3), radius: isPlayable ? 5 : 2, y: 2)
-            .opacity(isPlayable ? 1.0 : 0.72)
+            .opacity(isPlayable ? 1.0 : 0.78)
             .onTapGesture(perform: onTap)
             .onLongPressGesture(perform: onInspect)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(card.name). \(card.rulesText)")
+            .accessibilityHint("Tap to play if able. Hold to inspect the full card.")
 
-            // Small inspect button
-            Button(action: onInspect) {
-                Image(systemName: "magnifyingglass.circle.fill")
-                    .font(.system(size: 14))
-                    .foregroundStyle(ManuscriptTheme.goldLight, Color.black.opacity(0.75))
+            HStack {
+                Button(action: onInspect) {
+                    Image(systemName: "magnifyingglass.circle.fill")
+                        .font(.system(size: 18))
+                        .foregroundStyle(ManuscriptTheme.goldLight, Color.black.opacity(0.75))
+                }
+                .accessibilityLabel("Inspect \(card.name)")
+
+                Spacer()
+
+                Text(card.kind == .sanctuary ? "G" : "\(card.cost)")
+                    .font(.system(size: 13, weight: .heavy, design: .serif))
+                    .foregroundColor(ManuscriptTheme.goldLight)
+                    .frame(width: 24, height: 24)
+                    .background(
+                        Circle()
+                            .fill(card.faction.primaryColor)
+                            .overlay(Circle().stroke(ManuscriptTheme.goldMid, lineWidth: 1.2))
+                    )
+                    .accessibilityHidden(true)
             }
-            .offset(x: 4, y: -5)
+            .padding(.horizontal, 2)
+            .offset(y: -2)
         }
     }
 }
@@ -354,6 +500,7 @@ struct BoardPermanentView: View {
     let isSelectedBlocker: Bool
     let isValidTarget: Bool
     var combatPairNumber: Int? = nil
+    var metrics: CardMetrics = .fallback
     let onTap: () -> Void
     let onInspect: () -> Void
 
@@ -366,66 +513,59 @@ struct BoardPermanentView: View {
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            VStack(spacing: 2) {
+            VStack(spacing: 3) {
                 Text(permanent.card.name)
-                    .font(.system(size: 8.5, weight: .bold, design: .serif))
+                    .font(.system(size: metrics.boardTitleSize, weight: .bold, design: .serif))
                     .foregroundColor(ManuscriptTheme.inkDark)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.65)
-                    .padding(.horizontal, 3)
-                    .padding(.vertical, 1.5)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 3)
                     .frame(maxWidth: .infinity)
-                    .background(RoundedRectangle(cornerRadius: 4).fill(ManuscriptTheme.parchmentLight))
+                    .background(RoundedRectangle(cornerRadius: 5).fill(ManuscriptTheme.parchmentLight))
 
-                ZStack(alignment: .bottomLeading) {
-                    Image(permanent.card.artName)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 78, height: 50)
-                        .clipped()
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                CardArtView(
+                    artName: permanent.card.artName,
+                    cornerRadius: 5,
+                    background: permanent.card.faction.secondaryColor
+                )
+                .frame(width: metrics.boardWidth - 12)
+                .aspectRatio(4.0 / 3.0, contentMode: .fit)
 
+                HStack(spacing: 3) {
                     if permanent.summoningSick && !permanent.allKeywords.contains(.zeal) {
                         Text("Zzz")
-                            .font(.system(size: 7.5, weight: .bold))
+                            .font(.system(size: 9, weight: .bold))
                             .foregroundColor(.white)
-                            .padding(.horizontal, 4)
-                            .padding(.vertical, 1)
-                            .background(Capsule().fill(Color.black.opacity(0.7)))
-                            .padding(2)
                     } else if !permanent.allKeywords.isEmpty {
-                        Text(permanent.allKeywords.map { String($0.rawValue.prefix(3)) }.sorted().joined(separator: "·"))
-                            .font(.system(size: 7, weight: .heavy))
+                        Text(permanent.allKeywords.map(\.rawValue).sorted().joined(separator: " · "))
+                            .font(.system(size: 8, weight: .heavy, design: .serif))
                             .foregroundColor(ManuscriptTheme.goldLight)
-                            .padding(.horizontal, 4)
-                            .padding(.vertical, 1)
-                            .background(Capsule().fill(Color.black.opacity(0.75)))
-                            .padding(2)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                     }
-                }
-
-                HStack {
                     if !permanent.attachedDevotions.isEmpty {
                         Label("\(permanent.attachedDevotions.count)", systemImage: "shield.fill")
-                            .font(.system(size: 8, weight: .bold))
+                            .font(.system(size: 9, weight: .bold))
                             .foregroundColor(ManuscriptTheme.goldLight)
                     }
                     Spacer(minLength: 2)
                     Text("\(permanent.effectiveAtk) / \(permanent.remainingDef)")
-                        .font(.system(size: 10.5, weight: .heavy, design: .serif))
+                        .font(.system(size: 12, weight: .heavy, design: .serif))
                         .foregroundColor(permanent.damageTaken > 0 ? Color.orange : ManuscriptTheme.goldLight)
                 }
-                .padding(.horizontal, 5)
-                .padding(.vertical, 2)
-                .background(RoundedRectangle(cornerRadius: 4).fill(permanent.card.faction.primaryColor))
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .background(RoundedRectangle(cornerRadius: 5).fill(permanent.card.faction.primaryColor))
             }
             .padding(4)
-            .frame(width: 88, height: 96)
+            .frame(width: metrics.boardWidth)
+            .frame(minHeight: metrics.boardHeight)
             .background(
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .fill(permanent.card.faction.secondaryColor)
                     .overlay(
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
                             .strokeBorder(borderColor, lineWidth: (isAttacking || isBlocking || isSelectedBlocker || isValidTarget) ? 2.6 : 1.4)
                     )
             )
@@ -434,14 +574,17 @@ struct BoardPermanentView: View {
             .shadow(color: borderColor.opacity(0.45), radius: (isAttacking || isValidTarget) ? 6 : 2)
             .onTapGesture(perform: onTap)
             .onLongPressGesture(perform: onInspect)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(permanent.card.name), \(permanent.effectiveAtk) attack, \(permanent.remainingDef) defense")
+            .accessibilityHint("Tap to select. Hold to inspect.")
 
             if isAttacking {
                 HStack(spacing: 2) {
                     Image(systemName: "flame.fill")
-                        .font(.system(size: 10))
+                        .font(.system(size: 11))
                     if let pair = combatPairNumber {
                         Text("\(pair)")
-                            .font(.system(size: 9, weight: .black, design: .serif))
+                            .font(.system(size: 10, weight: .black, design: .serif))
                     }
                 }
                 .foregroundColor(.red)
@@ -452,10 +595,10 @@ struct BoardPermanentView: View {
             } else if isBlocking || isSelectedBlocker {
                 HStack(spacing: 2) {
                     Image(systemName: "shield.lefthalf.filled")
-                        .font(.system(size: 10))
+                        .font(.system(size: 11))
                     if let pair = combatPairNumber {
                         Text("\(pair)")
-                            .font(.system(size: 9, weight: .black, design: .serif))
+                            .font(.system(size: 10, weight: .black, design: .serif))
                     }
                 }
                 .foregroundColor(.cyan)
