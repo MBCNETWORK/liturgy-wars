@@ -38,8 +38,8 @@ struct CardMetrics: Equatable {
     static func fitting(width: CGFloat, height: CGFloat) -> CardMetrics {
         let compact = width < 390
         let short = height < 740
-        let handWidth: CGFloat = compact ? 138 : min(154, max(142, width * 0.35))
-        let handHeight: CGFloat = short ? 192 : (compact ? 206 : 216)
+        let handWidth: CGFloat = compact ? 146 : min(158, max(148, width * 0.36))
+        let handHeight: CGFloat = short ? 200 : (compact ? 214 : 224)
         let boardWidth: CGFloat = compact ? 128 : 138
         let boardHeight: CGFloat = short ? 130 : (compact ? 146 : 154)
         return CardMetrics(
@@ -48,7 +48,7 @@ struct CardMetrics: Equatable {
             boardWidth: boardWidth,
             boardHeight: boardHeight,
             handStripHeight: handHeight + 26,
-            titleSize: compact ? 12 : 12.5,
+            titleSize: compact ? 11.5 : 12.5,
             rulesSize: compact ? 11 : 11.5,
             boardTitleSize: compact ? 11 : 11.5
         )
@@ -303,7 +303,7 @@ struct HandCardView: View {
                     .resizable()
                     .scaledToFill()
                     .frame(maxWidth: .infinity)
-                    .frame(height: max(44, metrics.handHeight * 0.24))
+                    .frame(height: max(38, metrics.handHeight * 0.20))
                     .clipped()
                     .clipShape(RoundedRectangle(cornerRadius: 5))
                     .overlay(RoundedRectangle(cornerRadius: 5).stroke(ManuscriptTheme.goldMid, lineWidth: 1))
@@ -335,9 +335,8 @@ struct HandCardView: View {
                     .font(.system(size: metrics.rulesSize, weight: .medium, design: .serif))
                     .foregroundColor(ManuscriptTheme.inkDark)
                     .multilineTextAlignment(.center)
-                    .lineLimit(5)
-                    .minimumScaleFactor(0.95)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, minHeight: 62, alignment: .top)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 4)
                     .background(
